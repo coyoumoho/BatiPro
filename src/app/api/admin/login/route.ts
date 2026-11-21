@@ -46,9 +46,11 @@ export async function POST(req: NextRequest) {
         email: admin.email,
         name: admin.name,
         role: admin.role,
+        status: admin.status,
         licenseTier: admin.licenseTier,
+        token,
+        lastValidated: Date.now(),
       },
-      token,
       isAdmin: true,
     });
   } catch (e) {

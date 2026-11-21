@@ -5,7 +5,8 @@ import { useAppStore } from "@/lib/store";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { MainNav } from "@/components/shared/main-nav";
-import { UnifiedLogin } from "@/components/auth/unified-login";
+import { UnifiedLogin, SuspendedScreen } from "@/components/auth/unified-login";
+import { AdminPortal } from "@/components/auth/admin-portal";
 import { DashboardView } from "@/components/dashboard-v2/dashboard-view";
 import { ProjectsView, ProjectDetailView } from "@/components/projects/projects-view";
 import { WorkforceView } from "@/components/workforce/workforce-view";
@@ -16,6 +17,8 @@ import { DocumentsView } from "@/components/documents/documents-view";
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
 import { SettingsView } from "@/components/settings/settings-view";
 import { AssistantBar } from "@/components/assistant/assistant-bar";
+import { useSessionSync } from "@/hooks/use-session-sync";
+import { useMounted } from "@/hooks/use-mounted";
 
 export default function Home() {
   const view = useAppStore((s) => s.view);
@@ -24,16 +27,45 @@ export default function Home() {
   const isAdmin = useAppStore((s) => s.isAdmin);
   const setView = useAppStore((s) => s.setView);
 
-  // Auth guard: if not authenticated, force the unified login screen.
+  // Detect the dedicated Admin Portal via ?portal=admin query param.
+  // This is the secure, separate routing flow — not linked from the main UI.
+  // useMounted avoids SSR/client hydration mismatch on window access.
+  const mounted = useMounted();
+  const isAdminPortal = mounted && typeof window !== "undefined"
+    ? new URLSearchParams(window.location.search).get("portal") === "admin"
+    : false;
+
+  // Auth guard: if not authenticated, force the login view.
   useEffect(() => {
     if (!currentUser) {
       setView("login");
     }
   }, [currentUser, setView]);
 
-  // If not authenticated, show only the unified login (no header/nav/footer).
+  // NOTE: Offline suspended-status enforcement is handled at render time below
+  // (SuspendedScreen). We do NOT call signOut() in an effect because that would
+  // immediately clear the session before the user sees the suspension notice.
+  // The session-sync hook updates the cached status; the render check blocks access.
+
+  // Run the session-sync hook only when authenticated (validates token online).
+  useSessionSync();
+
+  // === Routing decision tree ===
+
+  // 1. Dedicated Admin Portal route (?portal=admin) — only when NOT authenticated.
+  //    Once authenticated as admin, the normal app renders.
+  if (isAdminPortal && !currentUser) {
+    return <AdminPortal />;
+  }
+
+  // 2. Not authenticated → show the user-only unified login (no admin exposure).
   if (!currentUser) {
     return <UnifiedLogin />;
+  }
+
+  // 3. If the cached status is suspended, show the blocked screen.
+  if (currentUser.status === "suspended") {
+    return <SuspendedScreen />;
   }
 
   // Guard: non-admins cannot reach the admin dashboard.

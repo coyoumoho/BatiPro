@@ -35,6 +35,9 @@ export const AUTH_EN: Record<string, string> = {
   "auth.noAccount": "New to BatiPro?",
   "auth.haveAccount": "Already registered?",
   "auth.demoNote": "14-day free trial on sign-up",
+  "auth.suspended.title": "Account Suspended",
+  "auth.suspended.message": "Your account has been suspended by the administrator. Access is blocked. Please contact support to restore your access.",
+  "auth.suspended.back": "Back to Login",
 };
 
 export const AUTH_FR: Record<string, string> = {
@@ -72,6 +75,9 @@ export const AUTH_FR: Record<string, string> = {
   "auth.noAccount": "Nouveau sur BatiPro ?",
   "auth.haveAccount": "Déjà inscrit ?",
   "auth.demoNote": "Essai gratuit de 14 jours à l'inscription",
+  "auth.suspended.title": "Compte Suspendu",
+  "auth.suspended.message": "Votre compte a été suspendu par l'administrateur. L'accès est bloqué. Veuillez contacter le support pour rétablir votre accès.",
+  "auth.suspended.back": "Retour à la connexion",
 };
 
 export const AUTH_AR: Record<string, string> = {
@@ -109,4 +115,7 @@ export const AUTH_AR: Record<string, string> = {
   "auth.noAccount": "جديد على BatiPro؟",
   "auth.haveAccount": "مسجّل بالفعل؟",
   "auth.demoNote": "تجربة مجانية لمدة 14 يوماً عند التسجيل",
+  "auth.suspended.title": "حساب موقوف",
+  "auth.suspended.message": "تم إيقاف حسابك من قبل المشرف. الوصول ممنوع. يرجى الاتصال بالدعم لاستعادة وصولك.",
+  "auth.suspended.back": "العودة لتسجيل الدخول",
 };

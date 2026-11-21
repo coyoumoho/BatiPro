@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import {
-  HardHat, ShieldCheck, Lock, Mail, User as UserIcon, Building2,
-  Loader2, AlertCircle, ArrowRight, Sparkles, CheckCircle2,
+  HardHat, Lock, Mail, User as UserIcon, Building2,
+  Loader2, AlertCircle, ArrowRight, Sparkles, CheckCircle2, Ban,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,8 +15,14 @@ import { useI18n } from "@/hooks/use-i18n";
 import { apiRequest } from "@/hooks/use-fetch";
 import { toast } from "sonner";
 
-type Mode = "signin" | "signup" | "admin";
+type Mode = "signin" | "signup";
 
+/**
+ * Unified user login screen — focuses strictly on general user Sign-in and Sign-up.
+ *
+ * Admin credentials are NEVER exposed here. The dedicated Admin Portal is a
+ * separate routing flow accessible only via `?portal=admin` (see AdminPortal).
+ */
 export function UnifiedLogin() {
   const { t } = useI18n();
   const signIn = useAppStore((s) => s.signIn);
@@ -65,22 +71,6 @@ export function UnifiedLogin() {
     }
   };
 
-  const handleAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password) { setError(t("auth.error.missing")); return; }
-    setLoading(true); setError(null);
-    const res = await apiRequest("/api/admin/login", "POST", { email, password });
-    setLoading(false);
-    if (res.ok && res.data && typeof res.data === "object" && "user" in res.data) {
-      const user = (res.data as { user: CurrentUser }).user;
-      signIn(user);
-      toast.success(t("auth.success.admin"));
-    } else {
-      setError(t("auth.error.invalid"));
-      toast.error(t("auth.error.invalid"));
-    }
-  };
-
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-navy/5 via-background to-primary/5">
       {/* Top bar: language + theme only */}
@@ -112,35 +102,23 @@ export function UnifiedLogin() {
             <p className="text-sm text-muted-foreground mt-1">{t("auth.subtitle")}</p>
           </div>
 
-          {/* Mode tabs */}
-          {mode !== "admin" ? (
-            <div className="flex gap-1 p-1 bg-muted rounded-lg mb-4">
-              <button
-                onClick={() => { setMode("signin"); reset(); }}
-                className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${mode === "signin" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                {t("auth.tab.signin")}
-              </button>
-              <button
-                onClick={() => { setMode("signup"); reset(); }}
-                className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${mode === "signup" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                {t("auth.tab.signup")}
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between mb-4 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium text-primary">{t("auth.admin.portal")}</span>
-              </div>
-              <button onClick={() => { setMode("signin"); reset(); }} className="text-xs text-muted-foreground hover:text-foreground">
-                ← {t("auth.tab.signin")}
-              </button>
-            </div>
-          )}
+          {/* Mode tabs — strictly sign-in / sign-up, no admin */}
+          <div className="flex gap-1 p-1 bg-muted rounded-lg mb-4">
+            <button
+              onClick={() => { setMode("signin"); reset(); }}
+              className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${mode === "signin" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {t("auth.tab.signin")}
+            </button>
+            <button
+              onClick={() => { setMode("signup"); reset(); }}
+              className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${mode === "signup" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {t("auth.tab.signup")}
+            </button>
+          </div>
 
-          {/* Forms */}
+          {/* Sign-in form */}
           {mode === "signin" && (
             <form onSubmit={handleSignIn} className="space-y-4 bg-card border rounded-xl p-5 shadow-sm">
               <Field icon={<Mail />} label={t("auth.email")}>
@@ -163,6 +141,7 @@ export function UnifiedLogin() {
             </form>
           )}
 
+          {/* Sign-up form */}
           {mode === "signup" && (
             <form onSubmit={handleSignUp} className="space-y-4 bg-card border rounded-xl p-5 shadow-sm">
               <Field icon={<UserIcon />} label={t("auth.name")}>
@@ -194,53 +173,33 @@ export function UnifiedLogin() {
               </div>
             </form>
           )}
-
-          {mode === "admin" && (
-            <form onSubmit={handleAdmin} className="space-y-4 bg-card border-2 border-primary/30 rounded-xl p-5 shadow-lg">
-              <div className="text-center pb-2">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md mb-2">
-                  <ShieldCheck className="h-6 w-6" />
-                </div>
-                <p className="text-xs text-muted-foreground">{t("auth.admin.subtitle")}</p>
-              </div>
-              <Field icon={<Mail />} label={t("auth.email")}>
-                <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@..." className="ps-9" required />
-              </Field>
-              <Field icon={<Lock />} label={t("auth.password")}>
-                <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("auth.passwordPlaceholder")} className="ps-9" required />
-              </Field>
-              {error && <ErrorBanner msg={error} />}
-              <Button type="submit" className="w-full gap-1.5" disabled={loading}>
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                {t("auth.admin.button")}
-              </Button>
-              <p className="text-center text-xs text-muted-foreground">{t("auth.admin.hint")}</p>
-            </form>
-          )}
-
-          {/* Divider + admin portal entry */}
-          {mode !== "admin" && (
-            <>
-              <div className="flex items-center gap-3 my-4">
-                <div className="flex-1 h-px bg-border" />
-                <span className="text-xs text-muted-foreground">{t("auth.or")}</span>
-                <div className="flex-1 h-px bg-border" />
-              </div>
-              <button
-                onClick={() => { setMode("admin"); reset(); }}
-                className="w-full flex items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary/5 py-2.5 text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                {t("auth.admin.portal")}
-              </button>
-            </>
-          )}
         </div>
       </div>
 
       {/* Footer */}
       <div className="text-center py-4 text-xs text-muted-foreground">
         © {new Date().getFullYear()} {t("app.name")} · {t("app.tagline")}
+      </div>
+    </div>
+  );
+}
+
+/** Suspended-account blocker screen — shown when the cached status is "suspended". */
+export function SuspendedScreen() {
+  const { t } = useI18n();
+  const signOut = useAppStore((s) => s.signOut);
+  return (
+    <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-destructive/5 via-background to-background">
+      <div className="w-full max-w-md text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/10 text-destructive shadow-lg mb-4">
+          <Ban className="h-8 w-8" />
+        </div>
+        <h1 className="text-2xl font-bold tracking-tight mb-2">{t("auth.suspended.title")}</h1>
+        <p className="text-sm text-muted-foreground mb-6">{t("auth.suspended.message")}</p>
+        <Button onClick={signOut} variant="outline" className="gap-1.5">
+          <ArrowRight className="h-4 w-4 rtl-flip" />
+          {t("auth.suspended.back")}
+        </Button>
       </div>
     </div>
   );

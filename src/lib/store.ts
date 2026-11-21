@@ -19,14 +19,24 @@ export type WorkforceTab = "workers" | "attendance" | "payroll";
 export type MaterialsTab = "purchases" | "price-intel";
 export type ToolsTab = "calculator" | "guide";
 
+/**
+ * Cached user profile stored locally for offline-first operation.
+ * The `status` field is the source of truth for offline access enforcement:
+ * if an Admin suspends the user, the next online sync updates this cached
+ * status to "suspended", and every subsequent app access checks it locally
+ * — blocking the user even when the device is offline.
+ */
 export interface CurrentUser {
   id: string;
   email: string;
   name: string;
   role: "admin" | "user";
+  status: "active" | "suspended";
   licenseTier?: string;
   company?: string | null;
   token: string;
+  /** Epoch ms of the last server-side validation (online sync). */
+  lastValidated: number | null;
 }
 
 interface AppState {
@@ -62,6 +72,8 @@ interface AppState {
   // auth actions
   signIn: (user: CurrentUser) => void;
   signOut: () => void;
+  /** Patch the cached user profile (used by the session-sync hook). */
+  updateUserProfile: (patch: Partial<CurrentUser>) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -106,6 +118,16 @@ export const useAppStore = create<AppState>()(
           isAdmin: false,
           view: "login",
           selectedProjectId: null,
+        }),
+      // Patch cached profile — used when the session-sync hook refreshes status online.
+      updateUserProfile: (patch) =>
+        set((state) => {
+          if (!state.currentUser) return {};
+          const updated = { ...state.currentUser, ...patch };
+          return {
+            currentUser: updated,
+            isAdmin: updated.role === "admin",
+          };
         }),
     }),
     {

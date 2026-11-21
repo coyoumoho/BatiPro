@@ -147,18 +147,49 @@ model WorkerAdvance {
 }
 
 model MaterialPurchase {
+  id         String   @id @default(cuid())
+  projectId  String
+  item       String
+  quantity   Float
+  unit       String
+  unitCost   Float
+  totalCost  Float
+  supplier   String
+  date       DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([item])
+  @@index([supplier])
+}
+
+// Price history log per material+supplier for price comparison & alerts
+model SupplierPriceHistory {
   id        String   @id @default(cuid())
-  projectId String
   item      String
-  quantity  Float
+  supplier  String
   unit      String
   unitCost  Float
-  totalCost Float
-  supplier  String
   date      DateTime
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
+  @@index([item, supplier])
+  @@index([item])
+}
+
+// Generated documents (quotes, invoices, site reports, payroll slips)
+model GeneratedDocument {
+  id        String   @id @default(cuid())
+  type      String   // "quote" | "invoice" | "site_report" | "payroll_slip"
+  projectId String?
+  workerId  String?
+  number    String
+  lang      String   @default("fr")
+  data      String   // JSON payload
+  createdAt DateTime @default(now())
+
+  @@index([type])
   @@index([projectId])
 }
 

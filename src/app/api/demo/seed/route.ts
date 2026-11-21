@@ -144,7 +144,7 @@ export async function POST() {
       });
     }
 
-    // Materials
+    // Materials + price history
     const materials = generateDemoMaterials();
     for (const m of materials) {
       const project = projectRecords[m.projectIdIndex];
@@ -161,6 +161,43 @@ export async function POST() {
           totalCost,
           supplier: m.supplier,
           date,
+        },
+      });
+      // Log price history for price intelligence
+      await db.supplierPriceHistory.create({
+        data: {
+          item: m.item,
+          supplier: m.supplier,
+          unit: m.unit,
+          unitCost: m.unitCost,
+          date,
+        },
+      });
+    }
+
+    // Extra price history entries (multiple suppliers per item, with variations) to make price intel rich
+    const priceVariations: Array<{ item: string; supplier: string; unit: string; cost: number; daysAgo: number }> = [
+      { item: "Ciment CPJ 45 (sac 50kg)", supplier: "LafargeHolcim Maroc", unit: "sac", cost: 72, daysAgo: 45 },
+      { item: "Ciment CPJ 45 (sac 50kg)", supplier: "Droguerie Centrale", unit: "sac", cost: 78, daysAgo: 30 },
+      { item: "Ciment CPJ 45 (sac 50kg)", supplier: "LafargeHolcim Maroc", unit: "sac", cost: 75, daysAgo: 10 },
+      { item: "Ciment CPJ 45 (sac 50kg)", supplier: "Droguerie Atlas", unit: "sac", cost: 82, daysAgo: 5 },
+      { item: "Sable jaune (m³)", supplier: "Carrière Bouskoura", unit: "m3", cost: 110, daysAgo: 40 },
+      { item: "Sable jaune (m³)", supplier: "Carrière Bouskoura", unit: "m3", cost: 125, daysAgo: 15 },
+      { item: "Sable jaune (m³)", supplier: "Sablière Mohammedia", unit: "m3", cost: 118, daysAgo: 8 },
+      { item: "Briques creuses (12)", supplier: "Briqueterie de Fès", unit: "palette", cost: 320, daysAgo: 35 },
+      { item: "Briques creuses (12)", supplier: "Briqueterie Settat", unit: "palette", cost: 305, daysAgo: 12 },
+      { item: "Briques creuses (12)", supplier: "Briqueterie de Fès", unit: "palette", cost: 335, daysAgo: 3 },
+      { item: "Carrelage 60x60 (m²)", supplier: "Céramica Maroc", unit: "m2", cost: 78, daysAgo: 50 },
+      { item: "Carrelage 60x60 (m²)", supplier: "Tile House", unit: "m2", cost: 85, daysAgo: 20 },
+      { item: "Carrelage 60x60 (m²)", supplier: "Céramica Maroc", unit: "m2", cost: 72, daysAgo: 6 },
+      { item: "Peinture acrylique blanche", supplier: "Colorado Peinture", unit: "litre", cost: 28, daysAgo: 30 },
+      { item: "Peinture acrylique blanche", supplier: "Droguerie Atlas", unit: "litre", cost: 32, daysAgo: 5 },
+    ];
+    for (const pv of priceVariations) {
+      await db.supplierPriceHistory.create({
+        data: {
+          item: pv.item, supplier: pv.supplier, unit: pv.unit,
+          unitCost: pv.cost, date: new Date(Date.now() - pv.daysAgo * 24 * 60 * 60 * 1000),
         },
       });
     }

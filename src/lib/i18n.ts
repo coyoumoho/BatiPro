@@ -1,3 +1,5 @@
+import { PHASE3_EN, PHASE3_FR, PHASE3_AR } from "./i18n-phase3";
+
 export type Language = "en" | "fr" | "ar";
 
 export const LANGUAGES: { code: Language; label: string; flag: string; dir: "ltr" | "rtl" }[] = [
@@ -1134,7 +1136,11 @@ const ar: Dict = {
   "misc.required": "مطلوب",
 };
 
-export const translations: Record<Language, Dict> = { en, fr, ar };
+export const translations: Record<Language, Dict> = {
+  en: { ...en, ...PHASE3_EN },
+  fr: { ...fr, ...PHASE3_FR },
+  ar: { ...ar, ...PHASE3_AR },
+};
 
 export function translate(lang: Language, key: string, vars?: Record<string, string | number>): string {
   let text = translations[lang]?.[key] ?? translations.fr[key] ?? translations.en[key] ?? key;

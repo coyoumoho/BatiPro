@@ -7,6 +7,10 @@ export const dynamic = "force-dynamic";
 export async function POST() {
   try {
     // Delete all construction demo data, keep the admin account intact.
+    await db.workerAdvance.deleteMany();
+    await db.attendance.deleteMany();
+    await db.checkNote.deleteMany();
+    await db.clientPayment.deleteMany();
     await db.materialPurchase.deleteMany();
     await db.financialRecord.deleteMany();
     await db.crewMember.deleteMany();
@@ -18,9 +22,7 @@ export async function POST() {
     const counts = {
       users: await db.user.count(),
       projects: await db.project.count(),
-      crew: await db.crewMember.count(),
-      materials: await db.materialPurchase.count(),
-      finances: await db.financialRecord.count(),
+      workers: await db.crewMember.count(),
     };
 
     return NextResponse.json({ ok: true, counts });

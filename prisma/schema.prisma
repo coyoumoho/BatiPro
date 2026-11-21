@@ -31,35 +31,118 @@ model User {
 }
 
 model Project {
-  id        String    @id @default(cuid())
-  name      String
-  client    String
-  location  String
-  status    String    @default("active") // "active" | "on_hold" | "completed"
-  budget    Float     @default(0)
-  spent     Float     @default(0)
-  progress  Int       @default(0) // percentage 0-100
-  startDate DateTime
-  endDate   DateTime?
-  manager   String
-  crewSize  Int       @default(0)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id            String    @id @default(cuid())
+  name          String
+  client        String
+  clientPhone   String?
+  clientEmail   String?
+  location      String
+  status        String    @default("active") // "active" | "on_hold" | "completed"
+  budget        Float     @default(0) // estimated/planned budget (MAD)
+  contractValue Float    @default(0) // total agreed contract value (MAD)
+  spent         Float     @default(0)
+  progress      Int       @default(0) // percentage 0-100
+  startDate     DateTime
+  endDate       DateTime?
+  manager       String
+  crewSize      Int       @default(0)
+  currency      String    @default("MAD")
+  description   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   @@index([status])
 }
 
+// Client inflows: advances, installments, final payments
+model ClientPayment {
+  id          String   @id @default(cuid())
+  projectId   String
+  type        String   // "advance" | "installment" | "final" | "other"
+  amount      Float
+  date        DateTime
+  method      String   @default("cash") // "cash" | "check" | "transfer"
+  note        String?
+  checkNoteId String?  // link to a CheckNote if method is check
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([type])
+}
+
+// Chèques & Traites (checks & promissory notes) ledger
+model CheckNote {
+  id            String   @id @default(cuid())
+  direction     String   // "incoming" | "outgoing"
+  projectId     String?
+  counterparty  String   // issuer (incoming) or payee (outgoing)
+  amount        Float    // MAD
+  bank          String?
+  checkNumber   String?
+  issueDate     DateTime
+  dueDate       DateTime // Date d'échéance
+  status        String   @default("pending") // "pending" | "cleared" | "bounced" | "cancelled"
+  note          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([direction])
+  @@index([status])
+  @@index([dueDate])
+  @@index([projectId])
+}
+
+// Workers (extended CrewMember) with Moroccan trades and flexible pay
 model CrewMember {
+  id             String   @id @default(cuid())
+  name           String
+  role           String   // legacy generic role
+  trade          String?  // Moroccan trade key: maalem|benai|gebbas|zellayji|plombier|electricien|peintre|ferrailleur|khaddam|custom
+  projectId      String
+  dailyRate      Float
+  monthlySalary  Float    @default(0)
+  payType        String   @default("daily") // "daily" | "monthly"
+  phone          String?
+  status         String   @default("active")
+  hireDate       DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([trade])
+}
+
+// Daily attendance (Pointage)
+model Attendance {
+  id            String   @id @default(cuid())
+  workerId      String
+  projectId     String
+  date          DateTime
+  status        String   // "present" | "half_day" | "overtime" | "absent"
+  overtimeHours Float    @default(0)
+  note          String?
+  createdAt      DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([workerId, date])
+  @@index([projectId])
+  @@index([date])
+  @@index([status])
+}
+
+// Cash advances given to workers (Avances / التسبيقات)
+model WorkerAdvance {
   id        String   @id @default(cuid())
-  name      String
-  role      String // "foreman" | "laborer" | "electrician" | "plumber" | "mason" | "carpenter" | "operator"
-  projectId String
-  dailyRate Float
-  phone     String?
-  status    String   @default("active")
+  workerId  String
+  projectId String?
+  amount    Float
+  date      DateTime
+  note      String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([workerId])
   @@index([projectId])
 }
 

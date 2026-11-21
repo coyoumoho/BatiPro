@@ -5,13 +5,18 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [projects, users, crew, materials, finances] = await Promise.all([
+  const [projects, users, workers, checks, payments, attendance] = await Promise.all([
     db.project.count(),
     db.user.count(),
     db.crewMember.count(),
-    db.materialPurchase.count(),
-    db.financialRecord.count(),
+    db.checkNote.count(),
+    db.clientPayment.count(),
+    db.attendance.count(),
   ]);
-  const hasDemoData = projects > 0 || crew > 0 || materials > 0 || finances > 0;
-  return NextResponse.json({ ok: true, hasDemoData, counts: { projects, users, crew, materials, finances } });
+  const hasDemoData = projects > 0 || workers > 0 || checks > 0 || payments > 0 || attendance > 0;
+  return NextResponse.json({
+    ok: true,
+    hasDemoData,
+    counts: { projects, users, workers, checks, payments, attendance },
+  });
 }

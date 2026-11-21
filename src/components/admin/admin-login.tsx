@@ -16,7 +16,7 @@ export function AdminLoginView() {
   const setView = useAppStore((s) => s.setView);
   const loginAdmin = useAppStore((s) => s.loginAdmin);
   const { t } = useI18n();
-  const [email, setEmail] = useState("admin@builddesk.com");
+  const [email, setEmail] = useState("admin@batipro.ma");
   const [password, setPassword] = useState("admin123");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

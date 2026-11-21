@@ -16,10 +16,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BuildDesk - Construction Site Manager",
-  description: "Offline-first construction site management with crew, materials, finances and admin controls.",
-  keywords: ["construction", "site manager", "build", "crew", "materials", "offline"],
-  authors: [{ name: "BuildDesk" }],
+  title: "BatiPro - Gestionnaire de Chantier",
+  description: "Offline-first construction site management for Moroccan contractors: chantiers, true net profit, workforce, payroll and checks.",
+  keywords: ["chantier", "construction", "BatiPro", "Maroc", "pointage", "chèques", "MAD"],
+  authors: [{ name: "BatiPro" }],
   icons: {
     icon: "/logo.svg",
   },

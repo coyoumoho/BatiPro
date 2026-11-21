@@ -5,7 +5,7 @@ import { useAppStore } from "@/lib/store";
 import { apiRequest } from "@/hooks/use-fetch";
 import { Loader2, HardHat } from "lucide-react";
 
-const SEED_FLAG_KEY = "builddesk-seeded";
+const SEED_FLAG_KEY = "batipro-seeded";
 
 /**
  * On first launch, seeds the database with realistic demo data so the

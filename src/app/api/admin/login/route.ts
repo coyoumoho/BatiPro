@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const ADMIN_EMAIL = "admin@builddesk.com";
+const ADMIN_EMAIL = "admin@batipro.ma";
 const ADMIN_PASSWORD = "admin123";
 
 export async function POST(req: NextRequest) {
@@ -25,8 +25,8 @@ export async function POST(req: NextRequest) {
             role: "admin",
             status: "active",
             licenseTier: "lifetime",
-            company: "BuildDesk HQ",
-            phone: "+1 (555) 010-0001",
+            company: "BatiPro HQ",
+            phone: "+212 661 000 001",
           },
         });
       }

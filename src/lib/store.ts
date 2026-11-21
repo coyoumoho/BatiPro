@@ -2,9 +2,17 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Language } from "./i18n";
 
-export type View = "dashboard" | "admin-login" | "admin" | "settings";
+export type View =
+  | "dashboard"
+  | "projects"
+  | "project-detail"
+  | "workforce"
+  | "checks"
+  | "settings"
+  | "admin-login"
+  | "admin";
 
-export type Tab = "overview" | "projects" | "crew" | "materials" | "finances";
+export type WorkforceTab = "workers" | "attendance" | "payroll";
 
 interface AuthState {
   isAdmin: boolean;
@@ -13,7 +21,8 @@ interface AuthState {
 
 interface AppState extends AuthState {
   view: View;
-  tab: Tab;
+  selectedProjectId: string | null;
+  workforceTab: WorkforceTab;
   language: Language;
   online: boolean;
   syncing: boolean;
@@ -21,7 +30,9 @@ interface AppState extends AuthState {
   lastSync: number | null;
   // actions
   setView: (v: View) => void;
-  setTab: (t: Tab) => void;
+  openProject: (id: string) => void;
+  closeProject: () => void;
+  setWorkforceTab: (t: WorkforceTab) => void;
   setLanguage: (l: Language) => void;
   setOnline: (o: boolean) => void;
   setSyncing: (s: boolean) => void;
@@ -35,8 +46,9 @@ export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       view: "dashboard",
-      tab: "overview",
-      language: "en",
+      selectedProjectId: null,
+      workforceTab: "workers",
+      language: "fr",
       online: true,
       syncing: false,
       pendingSync: 0,
@@ -44,7 +56,9 @@ export const useAppStore = create<AppState>()(
       isAdmin: false,
       adminEmail: null,
       setView: (v) => set({ view: v }),
-      setTab: (t) => set({ tab: t }),
+      openProject: (id) => set({ view: "project-detail", selectedProjectId: id }),
+      closeProject: () => set({ view: "projects", selectedProjectId: null }),
+      setWorkforceTab: (t) => set({ workforceTab: t }),
       setLanguage: (l) => set({ language: l }),
       setOnline: (o) => set({ online: o }),
       setSyncing: (s) => set({ syncing: s }),
@@ -54,13 +68,13 @@ export const useAppStore = create<AppState>()(
       logoutAdmin: () => set({ isAdmin: false, adminEmail: null, view: "dashboard" }),
     }),
     {
-      name: "builddesk-store",
+      name: "batipro-store",
       partialize: (state) => ({
         language: state.language,
         isAdmin: state.isAdmin,
         adminEmail: state.adminEmail,
         view: state.view,
-        tab: state.tab,
+        workforceTab: state.workforceTab,
         lastSync: state.lastSync,
       }),
     }

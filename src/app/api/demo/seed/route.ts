@@ -3,9 +3,13 @@ import { db } from "@/lib/db";
 import {
   DEMO_USERS,
   DEMO_PROJECTS,
-  generateDemoCrew,
+  generateDemoWorkers,
   generateDemoMaterials,
   generateDemoFinances,
+  generateDemoClientPayments,
+  generateDemoChecks,
+  generateDemoAttendance,
+  generateDemoAdvances,
 } from "@/lib/demo-data";
 
 export const runtime = "nodejs";
@@ -14,7 +18,7 @@ export const dynamic = "force-dynamic";
 export async function POST() {
   try {
     // Ensure admin exists first
-    const adminEmail = "admin@builddesk.com";
+    const adminEmail = "admin@batipro.ma";
     let admin = await db.user.findFirst({ where: { email: adminEmail } });
     if (!admin) {
       admin = await db.user.create({
@@ -24,8 +28,8 @@ export async function POST() {
           role: "admin",
           status: "active",
           licenseTier: "lifetime",
-          company: "BuildDesk HQ",
-          phone: "+1 (555) 010-0001",
+          company: "BatiPro HQ",
+          phone: "+212 661 000 001",
         },
       });
     }
@@ -51,7 +55,7 @@ export async function POST() {
       }
     }
 
-    // Create projects (always fresh - clear first handled by /clear route, but we dedupe by name)
+    // Create projects (dedupe by name)
     const projectRecords = [];
     for (const p of DEMO_PROJECTS) {
       let rec = await db.project.findFirst({ where: { name: p.name } });
@@ -60,8 +64,11 @@ export async function POST() {
           data: {
             name: p.name,
             client: p.client,
+            clientPhone: p.clientPhone,
+            clientEmail: p.clientEmail,
             location: p.location,
             status: p.status,
+            contractValue: p.contractValue,
             budget: p.budget,
             spent: p.spent,
             progress: p.progress,
@@ -69,25 +76,70 @@ export async function POST() {
             endDate: p.endDate,
             manager: p.manager,
             crewSize: p.crewSize,
+            currency: "MAD",
+            description: p.description,
           },
         });
       }
       projectRecords.push(rec);
     }
 
-    // Crew
-    const crew = generateDemoCrew();
-    for (const c of crew) {
-      const project = projectRecords[c.projectIdIndex];
+    // Workers (CrewMember)
+    const workersData = generateDemoWorkers();
+    const workerRecords = [];
+    for (const w of workersData) {
+      const project = projectRecords[w.projectIdIndex];
       if (!project) continue;
-      await db.crewMember.create({
+      const rec = await db.crewMember.create({
         data: {
-          name: c.name,
-          role: c.role,
+          name: w.name,
+          role: w.trade, // legacy role = trade
+          trade: w.trade,
           projectId: project.id,
-          dailyRate: c.dailyRate,
-          phone: c.phone,
+          dailyRate: w.dailyRate,
+          monthlySalary: w.monthlySalary,
+          payType: w.payType,
+          phone: w.phone,
+          status: w.status,
+          hireDate: w.hireDate,
+        },
+      });
+      workerRecords.push({ rec, projectId: project.id, projectIdIndex: w.projectIdIndex });
+    }
+
+    // Client payments (inflows)
+    const payments = generateDemoClientPayments();
+    for (const p of payments) {
+      const project = projectRecords[p.projectIdIndex];
+      if (!project) continue;
+      await db.clientPayment.create({
+        data: {
+          projectId: project.id,
+          type: p.type,
+          amount: p.amount,
+          date: new Date(Date.now() - p.dateOffset * 24 * 60 * 60 * 1000),
+          method: p.method,
+          note: p.note,
+        },
+      });
+    }
+
+    // Checks & traites
+    const checks = generateDemoChecks();
+    for (const c of checks) {
+      const projectId = c.projectIdIndex !== null ? projectRecords[c.projectIdIndex]?.id : null;
+      await db.checkNote.create({
+        data: {
+          direction: c.direction,
+          projectId: projectId || null,
+          counterparty: c.counterparty,
+          amount: c.amount,
+          bank: c.bank,
+          checkNumber: c.checkNumber,
+          issueDate: new Date(Date.now() - c.issueDateOffset * 24 * 60 * 60 * 1000),
+          dueDate: new Date(Date.now() + c.dueDateOffset * 24 * 60 * 60 * 1000),
           status: c.status,
+          note: c.note,
         },
       });
     }
@@ -113,7 +165,7 @@ export async function POST() {
       });
     }
 
-    // Finances
+    // Finances (equipment/misc expenses)
     const finances = generateDemoFinances();
     for (const f of finances) {
       const project = projectRecords[f.projectIdIndex];
@@ -131,12 +183,48 @@ export async function POST() {
       });
     }
 
+    // Attendance (pointage)
+    const attendance = generateDemoAttendance(workerRecords.length);
+    for (const a of attendance) {
+      const wr = workerRecords[a.workerIdIndex];
+      if (!wr) continue;
+      await db.attendance.create({
+        data: {
+          workerId: wr.rec.id,
+          projectId: wr.projectId,
+          date: new Date(Date.now() - a.dateOffset * 24 * 60 * 60 * 1000),
+          status: a.status,
+          overtimeHours: a.overtimeHours,
+        },
+      }).catch(() => {}); // skip duplicates on unique constraint
+    }
+
+    // Worker advances
+    const advances = generateDemoAdvances(workerRecords.length);
+    for (const adv of advances) {
+      const wr = workerRecords[adv.workerIdIndex];
+      if (!wr) continue;
+      await db.workerAdvance.create({
+        data: {
+          workerId: wr.rec.id,
+          projectId: wr.projectId,
+          amount: adv.amount,
+          date: new Date(Date.now() - adv.dateOffset * 24 * 60 * 60 * 1000),
+          note: adv.note,
+        },
+      });
+    }
+
     const counts = {
       users: await db.user.count(),
       projects: await db.project.count(),
-      crew: await db.crewMember.count(),
+      workers: await db.crewMember.count(),
+      clientPayments: await db.clientPayment.count(),
+      checks: await db.checkNote.count(),
       materials: await db.materialPurchase.count(),
       finances: await db.financialRecord.count(),
+      attendance: await db.attendance.count(),
+      advances: await db.workerAdvance.count(),
     };
 
     return NextResponse.json({ ok: true, counts });

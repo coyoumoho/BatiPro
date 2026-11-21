@@ -50,7 +50,7 @@ export async function GET() {
 
   const totalOutflows = materialsCost + laborCost + equipmentCost;
   const netProfit = totalInflows - totalOutflows;
-  const profitMargin = totalInflows > 0 ? Math.round((netProfit / totalInflows) * 100) : 0;
+  const profitMargin = totalContractValue > 0 ? Math.round((netProfit / totalContractValue) * 100) : 0;
 
   // Checks due in next 30 days (and overdue)
   const now = new Date();

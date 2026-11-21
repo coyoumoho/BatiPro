@@ -44,7 +44,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const totalOutflows = materialsCost + laborCost + equipmentCost;
   const netProfit = inflows - totalOutflows;
   const remainingBalance = Math.max(0, project.contractValue - inflows);
-  const profitMargin = inflows > 0 ? Math.round((netProfit / inflows) * 100) : 0;
+  const profitMargin = project.contractValue > 0 ? Math.round((netProfit / project.contractValue) * 100) : 0;
   const budgetUtilization = project.budget > 0 ? Math.round((totalOutflows / project.budget) * 100) : 0;
   const budgetOver = totalOutflows > project.budget;
 

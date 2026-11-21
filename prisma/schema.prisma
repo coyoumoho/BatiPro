@@ -1,0 +1,111 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String    @id @default(cuid())
+  email       String    @unique
+  name        String
+  role        String    @default("user") // "admin" | "user"
+  status      String    @default("active") // "active" | "suspended"
+  licenseTier String    @default("trial") // "trial" | "monthly" | "annual" | "lifetime"
+  trialEndsAt DateTime?
+  expiresAt   DateTime?
+  phone       String?
+  company     String?
+  avatar      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([role])
+  @@index([status])
+  @@index([licenseTier])
+}
+
+model Project {
+  id        String    @id @default(cuid())
+  name      String
+  client    String
+  location  String
+  status    String    @default("active") // "active" | "on_hold" | "completed"
+  budget    Float     @default(0)
+  spent     Float     @default(0)
+  progress  Int       @default(0) // percentage 0-100
+  startDate DateTime
+  endDate   DateTime?
+  manager   String
+  crewSize  Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([status])
+}
+
+model CrewMember {
+  id        String   @id @default(cuid())
+  name      String
+  role      String // "foreman" | "laborer" | "electrician" | "plumber" | "mason" | "carpenter" | "operator"
+  projectId String
+  dailyRate Float
+  phone     String?
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+}
+
+model MaterialPurchase {
+  id        String   @id @default(cuid())
+  projectId String
+  item      String
+  quantity  Float
+  unit      String
+  unitCost  Float
+  totalCost Float
+  supplier  String
+  date      DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+}
+
+model FinancialRecord {
+  id        String   @id @default(cuid())
+  projectId String
+  type      String // "income" | "expense"
+  category  String
+  amount    Float
+  date      DateTime
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([type])
+}
+
+model SyncQueue {
+  id        String   @id @default(cuid())
+  entity    String
+  entityId  String
+  action    String // "create" | "update" | "delete"
+  payload   String
+  synced    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AppSetting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+}

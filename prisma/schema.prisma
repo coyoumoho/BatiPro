@@ -223,3 +223,106 @@ model AppSetting {
   key   String @unique
   value String
 }
+
+// ── Phase 4: Subcontractors (Sous-Traitants) ──
+
+model Subcontractor {
+  id           String    @id @default(cuid())
+  projectId    String
+  name         String
+  specialty    String    // "tiling"|"electrical"|"plumbing"|"aluminum"|"waterproofing"|"masonry"|"painting"|"custom"
+  contactName  String?
+  phone        String?
+  email        String?
+  contractScope String?
+  priceType    String    @default("lump_sum") // "lump_sum" | "unit_price"
+  agreedPrice Float     @default(0) // MAD
+  paidAmount   Float     @default(0)
+  status       String    @default("active") // "active" | "completed" | "on_hold"
+  startDate    DateTime
+  endDate      DateTime?
+  progress     Int       @default(0) // 0-100
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([projectId])
+  @@index([specialty])
+}
+
+// Payments / advances to subcontractors
+model SubcontractorPayment {
+  id              String   @id @default(cuid())
+  subcontractorId String
+  projectId       String
+  type            String   // "advance" | "milestone" | "final"
+  amount          Float    // MAD
+  date            DateTime
+  milestone       String?
+  note            String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([subcontractorId])
+  @@index([projectId])
+}
+
+// ── Phase 4: Equipment & Fleet (Engins & Matériel) ──
+
+model Equipment {
+  id           String    @id @default(cuid())
+  projectId    String?
+  name         String
+  type         String    // "mixer"|"scaffold"|"vibrator"|"generator"|"power_tool"|"vehicle"|"pump"|"custom"
+  ownership    String    @default("owned") // "owned" | "rented"
+  status       String    @default("available") // "available"|"in_use"|"maintenance"|"rented_out"
+  dailyRate    Float     @default(0) // rental cost/day if rented
+  monthlyRate  Float     @default(0) // rental cost/month if rented
+  purchaseCost Float     @default(0) // if owned
+  notes        String?
+  acquiredAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([projectId])
+  @@index([type])
+  @@index([status])
+  @@index([ownership])
+}
+
+// Equipment rental/maintenance expense logs (feed into project outflows/net profit)
+model EquipmentLog {
+  id          String   @id @default(cuid())
+  equipmentId String
+  projectId   String?
+  type        String   // "rental" | "maintenance" | "repair" | "fuel"
+  amount      Float    // MAD
+  date        DateTime
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([equipmentId])
+  @@index([projectId])
+}
+
+// ── Phase 4: Site Tasks & Checklists ──
+
+model SiteTask {
+  id          String    @id @default(cuid())
+  projectId   String
+  title       String
+  description String?
+  category    String    @default("task") // "task" | "inspection" | "checklist" | "snag"
+  assignee    String?
+  priority    String    @default("medium") // "low" | "medium" | "high" | "urgent"
+  status      String    @default("pending") // "pending" | "in_progress" | "completed" | "blocked"
+  dueDate     DateTime?
+  completedAt DateTime?
+  checklist   String?   // JSON array of {label, done}
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([projectId])
+  @@index([status])
+  @@index([priority])
+}

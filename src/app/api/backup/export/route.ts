@@ -10,6 +10,7 @@ export async function GET() {
   const [
     projects, clientPayments, checkNotes, crewMembers, attendances,
     workerAdvances, materialPurchases, financialRecords, supplierPriceHistory, documents,
+    subcontractors, subcontractorPayments, equipment, equipmentLogs, siteTasks,
   ] = await Promise.all([
     db.project.findMany(),
     db.clientPayment.findMany(),
@@ -21,10 +22,15 @@ export async function GET() {
     db.financialRecord.findMany(),
     db.supplierPriceHistory.findMany(),
     db.generatedDocument.findMany(),
+    db.subcontractor.findMany(),
+    db.subcontractorPayment.findMany(),
+    db.equipment.findMany(),
+    db.equipmentLog.findMany(),
+    db.siteTask.findMany(),
   ]);
 
   const backup = {
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     counts: {
       projects: projects.length,
@@ -37,10 +43,16 @@ export async function GET() {
       financialRecords: financialRecords.length,
       supplierPriceHistory: supplierPriceHistory.length,
       documents: documents.length,
+      subcontractors: subcontractors.length,
+      subcontractorPayments: subcontractorPayments.length,
+      equipment: equipment.length,
+      equipmentLogs: equipmentLogs.length,
+      siteTasks: siteTasks.length,
     },
     data: {
       projects, clientPayments, checkNotes, crewMembers, attendances,
       workerAdvances, materialPurchases, financialRecords, supplierPriceHistory, documents,
+      subcontractors, subcontractorPayments, equipment, equipmentLogs, siteTasks,
     },
   };
 

@@ -29,6 +29,7 @@ import { toast } from "sonner";
 import { DuotoneIcon } from "@/components/shared/duotone-icon";
 import { BudgetAlert } from "@/components/shared/budget-alert";
 import { EmptyState } from "@/components/dashboard/stat-card";
+import { ClientProgressSection } from "@/components/client-progress/client-progress-view";
 
 interface ProjectListItem {
   id: string;
@@ -501,6 +502,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           </CardContent>
         </Card>
       </div>
+
+      <ClientProgressSection projectId={projectId} />
 
       <AddPaymentDialog projectId={projectId} open={payOpen} onOpenChange={setPayOpen} />
     </div>

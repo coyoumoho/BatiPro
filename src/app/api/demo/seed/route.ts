@@ -252,6 +252,94 @@ export async function POST() {
       });
     }
 
+    // ── Phase 4: Subcontractors ──
+    const subData = [
+      { pi: 0, name: "Tiling Pro SARL", specialty: "tiling", contact: "M. Hamid", phone: "+212 661 111 222", agreed: 180000, progress: 65, status: "active" },
+      { pi: 0, name: "Electro Service", specialty: "electrical", contact: "M. Said", phone: "+212 662 333 444", agreed: 220000, progress: 40, status: "active" },
+      { pi: 1, name: "Alu Maroc", specialty: "aluminum", contact: "M. Karim", phone: "+212 663 555 666", agreed: 150000, progress: 80, status: "active" },
+      { pi: 2, name: "Étanchéité Pro", specialty: "waterproofing", contact: "M. Youssef", phone: "+212 664 777 888", agreed: 95000, progress: 100, status: "completed" },
+      { pi: 3, name: "Plomberie Atlas", specialty: "plumbing", contact: "M. Rachid", phone: "+212 665 999 000", agreed: 120000, progress: 25, status: "active" },
+    ];
+    for (const s of subData) {
+      const p = projectRecords[s.pi];
+      if (!p) continue;
+      const sub = await db.subcontractor.create({
+        data: {
+          projectId: p.id, name: s.name, specialty: s.specialty, contactName: s.contact, phone: s.phone,
+          agreedPrice: s.agreed, progress: s.progress, status: s.status, priceType: "lump_sum",
+          startDate: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000),
+        },
+      });
+      // Add a payment or two
+      const advanceAmt = Math.round(s.agreed * 0.3);
+      await db.subcontractorPayment.create({
+        data: { subcontractorId: sub.id, projectId: p.id, type: "advance", amount: advanceAmt, date: new Date(Date.now() - 55 * 24 * 60 * 60 * 1000), milestone: "Avance initiale" },
+      });
+      if (s.progress >= 50) {
+        const milestoneAmt = Math.round(s.agreed * 0.3);
+        await db.subcontractorPayment.create({
+          data: { subcontractorId: sub.id, projectId: p.id, type: "milestone", amount: milestoneAmt, date: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000), milestone: "Phase 1" },
+        });
+      }
+    }
+
+    // ── Phase 4: Equipment ──
+    const eqData = [
+      { name: "Bétonnière 350L", type: "mixer", ownership: "owned", status: "in_use", pi: 0, purchase: 12000 },
+      { name: "Échafaudage 100m²", type: "scaffold", ownership: "rented", status: "in_use", pi: 0, daily: 250 },
+      { name: "Vibrateur à aiguille", type: "vibrator", ownership: "owned", status: "available", pi: null, purchase: 4500 },
+      { name: "Groupe électrogène 5kVA", type: "generator", ownership: "rented", status: "in_use", pi: 1, daily: 300 },
+      { name: "Perforateur Bosch", type: "power_tool", ownership: "owned", status: "available", pi: null, purchase: 1800 },
+      { name: "Camion Iveco 3.5T", type: "vehicle", ownership: "owned", status: "maintenance", pi: null, purchase: 85000 },
+      { name: "Pompe à eau 2HP", type: "pump", ownership: "owned", status: "in_use", pi: 2, purchase: 3200 },
+    ];
+    for (const e of eqData) {
+      const eq = await db.equipment.create({
+        data: {
+          name: e.name, type: e.type, ownership: e.ownership, status: e.status,
+          projectId: e.pi != null ? projectRecords[e.pi]?.id : null,
+          dailyRate: e.daily || 0, monthlyRate: 0, purchaseCost: e.purchase || 0,
+          acquiredAt: new Date(Date.now() - 120 * 24 * 60 * 60 * 1000),
+        },
+      });
+      // Add a rental/maintenance log
+      if (e.ownership === "rented" && e.daily) {
+        await db.equipmentLog.create({
+          data: { equipmentId: eq.id, projectId: e.pi != null ? projectRecords[e.pi]?.id : null, type: "rental", amount: e.daily * 30, date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000), note: "30 jours de location" },
+        });
+      }
+      if (e.status === "maintenance") {
+        await db.equipmentLog.create({
+          data: { equipmentId: eq.id, projectId: null, type: "maintenance", amount: 2500, date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), note: "Révision moteur" },
+        });
+      }
+    }
+
+    // ── Phase 4: Site Tasks ──
+    const taskData = [
+      { pi: 0, title: "Inspection fondations", cat: "inspection", prio: "high", status: "completed", assignee: "Ing. Bennani", daysAgo: 30 },
+      { pi: 0, title: "Coulage dalle RDC", cat: "task", prio: "urgent", status: "in_progress", assignee: "M. Karim", dueIn: 3 },
+      { pi: 0, title: "Réserves électricité", cat: "snag", prio: "medium", status: "pending", assignee: "M. Said", dueIn: 7 },
+      { pi: 1, title: "Inspection étanchéité toiture", cat: "inspection", prio: "high", status: "completed", assignee: "Ing. Tazi", daysAgo: 10 },
+      { pi: 1, title: "Pose menuiserie alu R+1", cat: "task", prio: "medium", status: "in_progress", assignee: "M. Karim", dueIn: 5 },
+      { pi: 2, title: "Snag list livraison", cat: "snag", prio: "urgent", status: "pending", assignee: "Chef Chantier", dueIn: 2 },
+      { pi: 2, title: "Contrôle qualité peinture", cat: "checklist", prio: "medium", status: "pending", assignee: "M. Youssef", dueIn: 10 },
+      { pi: 3, title: "Coulage piliers", cat: "task", prio: "high", status: "completed", assignee: "M. Brahim", daysAgo: 15 },
+      { pi: 3, title: "Installation plomberie", cat: "task", prio: "medium", status: "pending", assignee: "M. Rachid", dueIn: 14 },
+    ];
+    for (const tk of taskData) {
+      const p = projectRecords[tk.pi];
+      if (!p) continue;
+      const dueDate = tk.dueIn != null ? new Date(Date.now() + tk.dueIn * 24 * 60 * 60 * 1000) : null;
+      const completedAt = tk.daysAgo != null ? new Date(Date.now() - tk.daysAgo * 24 * 60 * 60 * 1000) : null;
+      await db.siteTask.create({
+        data: {
+          projectId: p.id, title: tk.title, category: tk.cat, priority: tk.prio, status: tk.status,
+          assignee: tk.assignee, dueDate, completedAt,
+        },
+      });
+    }
+
     const counts = {
       users: await db.user.count(),
       projects: await db.project.count(),
@@ -262,6 +350,9 @@ export async function POST() {
       finances: await db.financialRecord.count(),
       attendance: await db.attendance.count(),
       advances: await db.workerAdvance.count(),
+      subcontractors: await db.subcontractor.count(),
+      equipment: await db.equipment.count(),
+      tasks: await db.siteTask.count(),
     };
 
     return NextResponse.json({ ok: true, counts });

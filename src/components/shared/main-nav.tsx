@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, Building2, HardHat, FileCheck, Package, Calculator, FileText, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Building2, HardHat, FileCheck, Package, Calculator, FileText, Users, Wrench, ListChecks, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppStore, type View } from "@/lib/store";
 import { useI18n } from "@/hooks/use-i18n";
@@ -16,6 +16,9 @@ const NAV_ITEMS: NavItem[] = [
   { view: "dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard },
   { view: "projects", labelKey: "nav.projects", icon: Building2 },
   { view: "workforce", labelKey: "nav.workforce", icon: HardHat },
+  { view: "subcontractors", labelKey: "nav.subcontractors", icon: Users },
+  { view: "equipment", labelKey: "nav.equipment", icon: Wrench },
+  { view: "tasks", labelKey: "nav.tasks", icon: ListChecks },
   { view: "materials", labelKey: "nav.materials", icon: Package },
   { view: "checks", labelKey: "nav.checks", icon: FileCheck },
   { view: "documents", labelKey: "nav.documents", icon: FileText },

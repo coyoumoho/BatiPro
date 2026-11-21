@@ -12,6 +12,9 @@ import { ProjectsView, ProjectDetailView } from "@/components/projects/projects-
 import { WorkforceView } from "@/components/workforce/workforce-view";
 import { ChecksView } from "@/components/checks/checks-view";
 import { MaterialsView } from "@/components/materials/materials-view";
+import { SubcontractorsView } from "@/components/subcontractors/subcontractors-view";
+import { EquipmentView } from "@/components/equipment/equipment-view";
+import { TasksView } from "@/components/tasks/tasks-view";
 import { CalculatorView } from "@/components/tools/calculator-view";
 import { DocumentsView } from "@/components/documents/documents-view";
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
@@ -74,9 +77,9 @@ export default function Home() {
   }
 
   // Show nav for all main module views
-  const showNav = ["dashboard", "projects", "project-detail", "workforce", "checks", "materials", "documents", "tools", "settings"].includes(view);
+  const showNav = ["dashboard", "projects", "project-detail", "workforce", "checks", "materials", "subcontractors", "equipment", "tasks", "documents", "tools", "settings"].includes(view);
   // Show assistant bar on main operational views (not admin/settings)
-  const showAssistant = ["dashboard", "projects", "project-detail", "workforce", "checks", "materials", "documents"].includes(view);
+  const showAssistant = ["dashboard", "projects", "project-detail", "workforce", "checks", "materials", "subcontractors", "equipment", "tasks", "documents"].includes(view);
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -89,6 +92,9 @@ export default function Home() {
         {view === "workforce" && <WorkforceView />}
         {view === "checks" && <ChecksView />}
         {view === "materials" && <MaterialsView />}
+        {view === "subcontractors" && <SubcontractorsView />}
+        {view === "equipment" && <EquipmentView />}
+        {view === "tasks" && <TasksView />}
         {view === "documents" && <DocumentsView />}
         {view === "tools" && <CalculatorView />}
         {view === "admin" && isAdmin && <AdminDashboard />}

@@ -11,12 +11,17 @@ export const maxDuration = 60;
 export async function POST(req: NextRequest) {
   try {
     const backup = await req.json();
-    if (!backup || !backup.data || backup.version !== 3) {
+    if (!backup || !backup.data || (backup.version !== 3 && backup.version !== 4)) {
       return NextResponse.json({ ok: false, error: "invalid-format" }, { status: 400 });
     }
     const d = backup.data;
 
     // Clear existing (transaction-safe order: children first)
+    await db.siteTask.deleteMany();
+    await db.equipmentLog.deleteMany();
+    await db.equipment.deleteMany();
+    await db.subcontractorPayment.deleteMany();
+    await db.subcontractor.deleteMany();
     await db.attendance.deleteMany();
     await db.workerAdvance.deleteMany();
     await db.clientPayment.deleteMany();
@@ -37,6 +42,11 @@ export async function POST(req: NextRequest) {
     if (d.financialRecords?.length) await db.financialRecord.createMany({ data: d.financialRecords });
     if (d.supplierPriceHistory?.length) await db.supplierPriceHistory.createMany({ data: d.supplierPriceHistory });
     if (d.generatedDocument?.length) await db.generatedDocument.createMany({ data: d.generatedDocument });
+    if (d.subcontractors?.length) await db.subcontractor.createMany({ data: d.subcontractors });
+    if (d.subcontractorPayments?.length) await db.subcontractorPayment.createMany({ data: d.subcontractorPayments });
+    if (d.equipment?.length) await db.equipment.createMany({ data: d.equipment });
+    if (d.equipmentLogs?.length) await db.equipmentLog.createMany({ data: d.equipmentLogs });
+    if (d.siteTasks?.length) await db.siteTask.createMany({ data: d.siteTasks });
     if (d.attendances?.length) await db.attendance.createMany({ data: d.attendances });
     if (d.workerAdvances?.length) await db.workerAdvance.createMany({ data: d.workerAdvances });
 

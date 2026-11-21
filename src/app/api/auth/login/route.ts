@@ -5,8 +5,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Standard user login. Validates email + password against stored users.
-// NOTE: passwords are stored hashed (sha256) for safety. Demo users seeded without
-// a password hash are rejected unless created via /api/auth/signup.
+// Detects Super Admin credentials and returns "use-admin-portal" so the client
+// can automatically retry via /api/admin/login.
+const SUPER_ADMIN_EMAIL = "Touilebabdelmounim74@gmail.com";
+
 export async function POST(req: NextRequest) {
   try {
     const { email, password } = await req.json();
@@ -14,6 +16,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: "missing" }, { status: 400 });
     }
     const normEmail = String(email).trim().toLowerCase();
+
+    // Early detection: if the email matches the hardcoded Super Admin email,
+    // redirect to the admin login flow — even before the account exists in the DB.
+    if (normEmail === SUPER_ADMIN_EMAIL.toLowerCase()) {
+      return NextResponse.json({ ok: false, error: "use-admin-portal" }, { status: 403 });
+    }
+
     const user = await db.user.findFirst({ where: { email: normEmail } });
     if (!user) {
       return NextResponse.json({ ok: false, error: "invalid" }, { status: 401 });

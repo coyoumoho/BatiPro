@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   HardHat, Lock, Mail, User as UserIcon, Building2,
-  Loader2, AlertCircle, ArrowRight, Sparkles, CheckCircle2, Ban,
+  Loader2, AlertCircle, ArrowRight, Sparkles, CheckCircle2, Ban, ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,6 +41,29 @@ export function UnifiedLogin() {
     if (!email || !password) { setError(t("auth.error.missing")); return; }
     setLoading(true); setError(null);
     const res = await apiRequest("/api/auth/login", "POST", { email, password });
+    // If the server says "use-admin-portal", the credentials belong to an admin.
+    // Automatically retry via the admin login endpoint so the Super Admin can
+    // sign in directly from the main form without navigating to the portal.
+    if (!res.ok) {
+      const err = (res.data as { error?: string })?.error || res.error || "invalid";
+      if (err === "use-admin-portal") {
+        const adminRes = await apiRequest("/api/admin/login", "POST", { email, password });
+        setLoading(false);
+        if (adminRes.ok && adminRes.data && typeof adminRes.data === "object" && "user" in adminRes.data) {
+          const user = (adminRes.data as { user: CurrentUser }).user;
+          signIn(user);
+          toast.success(t("auth.success.admin"));
+          return;
+        }
+        setError(t("auth.error.invalid"));
+        toast.error(t("auth.error.invalid"));
+        return;
+      }
+      setLoading(false);
+      setError(mapError(err, t));
+      toast.error(mapError(err, t));
+      return;
+    }
     setLoading(false);
     if (res.ok && res.data && typeof res.data === "object" && "user" in res.data) {
       const user = (res.data as { user: CurrentUser }).user;
@@ -173,6 +196,28 @@ export function UnifiedLogin() {
               </div>
             </form>
           )}
+
+          {/* Administrator Portal trigger — visible, accessible button */}
+          <div className="relative mt-4 z-10">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="flex-1 h-px bg-border" />
+              <span className="text-xs text-muted-foreground">{t("auth.or")}</span>
+              <div className="flex-1 h-px bg-border" />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== "undefined") {
+                  window.location.href = "/?portal=admin";
+                }
+              }}
+              className="w-full flex items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary/5 py-2.5 px-4 text-sm font-medium text-primary hover:bg-primary/10 hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-all cursor-pointer"
+              aria-label={t("auth.admin.trigger")}
+            >
+              <ShieldCheck className="h-4 w-4 shrink-0" />
+              <span>{t("auth.admin.trigger")}</span>
+            </button>
+          </div>
         </div>
       </div>
 

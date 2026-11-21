@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import type { Language } from "./i18n";
 
 export type View =
+  | "login"
   | "dashboard"
   | "projects"
   | "project-detail"
@@ -12,24 +13,33 @@ export type View =
   | "tools"
   | "documents"
   | "settings"
-  | "admin-login"
   | "admin";
 
 export type WorkforceTab = "workers" | "attendance" | "payroll";
 export type MaterialsTab = "purchases" | "price-intel";
 export type ToolsTab = "calculator" | "guide";
 
-interface AuthState {
-  isAdmin: boolean;
-  adminEmail: string | null;
+export interface CurrentUser {
+  id: string;
+  email: string;
+  name: string;
+  role: "admin" | "user";
+  licenseTier?: string;
+  company?: string | null;
+  token: string;
 }
 
-interface AppState extends AuthState {
+interface AppState {
+  // auth
+  currentUser: CurrentUser | null;
+  isAdmin: boolean;
+  // routing
   view: View;
   selectedProjectId: string | null;
   workforceTab: WorkforceTab;
   materialsTab: MaterialsTab;
   toolsTab: ToolsTab;
+  // prefs
   language: Language;
   online: boolean;
   syncing: boolean;
@@ -48,15 +58,18 @@ interface AppState extends AuthState {
   setSyncing: (s: boolean) => void;
   setPendingSync: (n: number) => void;
   setLastSync: (t: number | null) => void;
-  loginAdmin: (email: string) => void;
-  logoutAdmin: () => void;
   markGuideSeen: () => void;
+  // auth actions
+  signIn: (user: CurrentUser) => void;
+  signOut: () => void;
 }
 
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
-      view: "dashboard",
+      currentUser: null,
+      isAdmin: false,
+      view: "login",
       selectedProjectId: null,
       workforceTab: "workers",
       materialsTab: "purchases",
@@ -66,8 +79,6 @@ export const useAppStore = create<AppState>()(
       syncing: false,
       pendingSync: 0,
       lastSync: null,
-      isAdmin: false,
-      adminEmail: null,
       guideSeen: false,
       setView: (v) => set({ view: v }),
       openProject: (id) => set({ view: "project-detail", selectedProjectId: id }),
@@ -80,16 +91,29 @@ export const useAppStore = create<AppState>()(
       setSyncing: (s) => set({ syncing: s }),
       setPendingSync: (n) => set({ pendingSync: n }),
       setLastSync: (t) => set({ lastSync: t }),
-      loginAdmin: (email) => set({ isAdmin: true, adminEmail: email, view: "admin" }),
-      logoutAdmin: () => set({ isAdmin: false, adminEmail: null, view: "dashboard" }),
       markGuideSeen: () => set({ guideSeen: true }),
+      // Unified sign-in: admin lands on admin dashboard, users on the app dashboard.
+      signIn: (user) =>
+        set({
+          currentUser: user,
+          isAdmin: user.role === "admin",
+          view: user.role === "admin" ? "admin" : "dashboard",
+        }),
+      // Sign-out cleanly terminates the session and returns to the unified login screen.
+      signOut: () =>
+        set({
+          currentUser: null,
+          isAdmin: false,
+          view: "login",
+          selectedProjectId: null,
+        }),
     }),
     {
       name: "batipro-store",
       partialize: (state) => ({
-        language: state.language,
+        currentUser: state.currentUser,
         isAdmin: state.isAdmin,
-        adminEmail: state.adminEmail,
+        language: state.language,
         view: state.view,
         workforceTab: state.workforceTab,
         materialsTab: state.materialsTab,

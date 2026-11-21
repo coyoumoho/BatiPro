@@ -5,6 +5,7 @@ import { useAppStore } from "@/lib/store";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { MainNav } from "@/components/shared/main-nav";
+import { UnifiedLogin } from "@/components/auth/unified-login";
 import { DashboardView } from "@/components/dashboard-v2/dashboard-view";
 import { ProjectsView, ProjectDetailView } from "@/components/projects/projects-view";
 import { WorkforceView } from "@/components/workforce/workforce-view";
@@ -12,7 +13,6 @@ import { ChecksView } from "@/components/checks/checks-view";
 import { MaterialsView } from "@/components/materials/materials-view";
 import { CalculatorView } from "@/components/tools/calculator-view";
 import { DocumentsView } from "@/components/documents/documents-view";
-import { AdminLoginView } from "@/components/admin/admin-login";
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
 import { SettingsView } from "@/components/settings/settings-view";
 import { AssistantBar } from "@/components/assistant/assistant-bar";
@@ -20,19 +20,30 @@ import { AssistantBar } from "@/components/assistant/assistant-bar";
 export default function Home() {
   const view = useAppStore((s) => s.view);
   const selectedProjectId = useAppStore((s) => s.selectedProjectId);
+  const currentUser = useAppStore((s) => s.currentUser);
   const isAdmin = useAppStore((s) => s.isAdmin);
   const setView = useAppStore((s) => s.setView);
 
-  // Guard: if not admin and trying to access admin dashboard, redirect to login
+  // Auth guard: if not authenticated, force the unified login screen.
   useEffect(() => {
-    if (view === "admin" && !isAdmin) {
-      setView("admin-login");
+    if (!currentUser) {
+      setView("login");
     }
-  }, [view, isAdmin, setView]);
+  }, [currentUser, setView]);
 
-  // Show nav for all main module views (not for admin-login/settings full-screen flows)
-  const showNav = ["dashboard", "projects", "project-detail", "workforce", "checks", "materials", "documents", "tools"].includes(view);
-  // Show assistant bar on main operational views (not on admin/settings)
+  // If not authenticated, show only the unified login (no header/nav/footer).
+  if (!currentUser) {
+    return <UnifiedLogin />;
+  }
+
+  // Guard: non-admins cannot reach the admin dashboard.
+  if (view === "admin" && !isAdmin) {
+    setView("dashboard");
+  }
+
+  // Show nav for all main module views
+  const showNav = ["dashboard", "projects", "project-detail", "workforce", "checks", "materials", "documents", "tools", "settings"].includes(view);
+  // Show assistant bar on main operational views (not admin/settings)
   const showAssistant = ["dashboard", "projects", "project-detail", "workforce", "checks", "materials", "documents"].includes(view);
 
   return (
@@ -48,7 +59,6 @@ export default function Home() {
         {view === "materials" && <MaterialsView />}
         {view === "documents" && <DocumentsView />}
         {view === "tools" && <CalculatorView />}
-        {view === "admin-login" && <AdminLoginView />}
         {view === "admin" && isAdmin && <AdminDashboard />}
         {view === "settings" && <SettingsView />}
       </main>

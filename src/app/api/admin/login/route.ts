@@ -4,8 +4,9 @@ import { db } from "@/lib/db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const ADMIN_EMAIL = "admin@batipro.ma";
-const ADMIN_PASSWORD = "admin123";
+// Hardcoded Super Admin credentials — unconditional full-access permissions.
+const SUPER_ADMIN_EMAIL = "Touilebabdelmounim74@gmail.com";
+const SUPER_ADMIN_PASSWORD = "Shwikik74!";
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,44 +14,43 @@ export async function POST(req: NextRequest) {
     if (!email || !password) {
       return NextResponse.json({ ok: false, error: "missing" }, { status: 400 });
     }
-    const normEmail = String(email).trim().toLowerCase();
-    if (normEmail === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
-      // ensure an admin account exists
-      let admin = await db.user.findFirst({ where: { email: ADMIN_EMAIL } });
-      if (!admin) {
-        admin = await db.user.create({
-          data: {
-            email: ADMIN_EMAIL,
-            name: "Site Administrator",
-            role: "admin",
-            status: "active",
-            licenseTier: "lifetime",
-            company: "BatiPro HQ",
-            phone: "+212 661 000 001",
-          },
-        });
-      }
-      return NextResponse.json({
-        ok: true,
-        admin: {
-          id: admin.id,
-          email: admin.email,
-          name: admin.name,
-          role: admin.role,
-        },
-        token: Buffer.from(`${admin.id}:${Date.now()}`).toString("base64"),
-      });
+    const normEmail = String(email).trim();
+
+    // Strictly validate against the hardcoded Super Admin credentials.
+    if (normEmail.toLowerCase() !== SUPER_ADMIN_EMAIL.toLowerCase() || password !== SUPER_ADMIN_PASSWORD) {
+      return NextResponse.json({ ok: false, error: "invalid" }, { status: 401 });
     }
-    // Also allow any existing user flagged as admin
-    const existing = await db.user.findFirst({ where: { email: normEmail, role: "admin" } });
-    if (existing && password === ADMIN_PASSWORD) {
-      return NextResponse.json({
-        ok: true,
-        admin: { id: existing.id, email: existing.email, name: existing.name, role: existing.role },
-        token: Buffer.from(`${existing.id}:${Date.now()}`).toString("base64"),
-      });
-    }
-    return NextResponse.json({ ok: false, error: "invalid" }, { status: 401 });
+
+    // Ensure the Super Admin account exists in the database (idempotent upsert).
+    const admin = await db.user.upsert({
+      where: { email: SUPER_ADMIN_EMAIL },
+      update: { role: "admin", status: "active", licenseTier: "lifetime", name: "Super Administrateur" },
+      create: {
+        email: SUPER_ADMIN_EMAIL,
+        name: "Super Administrateur",
+        role: "admin",
+        status: "active",
+        licenseTier: "lifetime",
+        company: "BatiPro HQ",
+        phone: "+212 661 000 001",
+      },
+    });
+
+    // Issue a session token (signed-ish base64 payload).
+    const token = Buffer.from(`${admin.id}:${admin.role}:${Date.now()}`).toString("base64");
+
+    return NextResponse.json({
+      ok: true,
+      user: {
+        id: admin.id,
+        email: admin.email,
+        name: admin.name,
+        role: admin.role,
+        licenseTier: admin.licenseTier,
+      },
+      token,
+      isAdmin: true,
+    });
   } catch (e) {
     return NextResponse.json({ ok: false, error: "server" }, { status: 500 });
   }

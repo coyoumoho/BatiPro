@@ -17,6 +17,7 @@ export const PHASE5_EN: Record<string, string> = {
   "role.ownerDesc": "Full access to all projects, financials, and settings",
   "role.supervisorDesc": "Field access: attendance, materials, tasks. No financials.",
   "role.accountantDesc": "Financial access: payments, checks, payroll. No field ops.",
+  "role.restricted": "Restricted — you don't have permission to view this",
 
   // Sync status
   "sync.synced": "Synced",
@@ -32,6 +33,11 @@ export const PHASE5_EN: Record<string, string> = {
   "sync.empty": "All changes synced",
   "sync.item": "item",
   "sync.items": "items",
+  "sync.failed": "Failed",
+  "sync.failedDesc": "item(s) failed after max retries — tap to discard",
+  "sync.conflictToast": "Conflict resolved — newer version kept",
+  "sync.syncedToast": "All changes synced successfully",
+  "sync.retryToast": "Syncing queued changes...",
 
   // Analytics
   "analytics.title": "Executive Analytics",
@@ -92,6 +98,7 @@ export const PHASE5_FR: Record<string, string> = {
   "role.ownerDesc": "Accès complet à tous les projets, finances et paramètres",
   "role.supervisorDesc": "Accès terrain: présence, matériaux, tâches. Pas de finances.",
   "role.accountantDesc": "Accès financier: paiements, chèques, paie. Pas d'opérations terrain.",
+  "role.restricted": "Restreint — vous n'avez pas la permission de voir cela",
 
   "sync.synced": "Synchronisé",
   "sync.pending": "En attente",
@@ -106,6 +113,11 @@ export const PHASE5_FR: Record<string, string> = {
   "sync.empty": "Toutes les modifications sont synchronisées",
   "sync.item": "élément",
   "sync.items": "éléments",
+  "sync.failed": "Échec",
+  "sync.failedDesc": "élément(s) en échec après max tentatives — toucher pour supprimer",
+  "sync.conflictToast": "Conflit résolu — version plus récente conservée",
+  "sync.syncedToast": "Toutes les modifications sont synchronisées",
+  "sync.retryToast": "Synchronisation des modifications en attente...",
 
   "analytics.title": "Analytique Exécutive",
   "analytics.subtitle": "Aperçu portfolio et flux de trésorerie",
@@ -164,6 +176,7 @@ export const PHASE5_AR: Record<string, string> = {
   "role.ownerDesc": "وصول كامل لجميع المشاريع والمالية والإعدادات",
   "role.supervisorDesc": "وصول ميداني: الحضور، المواد، المهام. لا مالية.",
   "role.accountantDesc": "وصول مالي: المدفوعات، الشيكات، الأجور. لا عمليات ميدانية.",
+  "role.restricted": "مقيّد — ليس لديك إذن لعرض هذا",
 
   "sync.synced": "متزامن",
   "sync.pending": "بانتظار المزامنة",
@@ -178,6 +191,11 @@ export const PHASE5_AR: Record<string, string> = {
   "sync.empty": "تمت مزامنة جميع التغييرات",
   "sync.item": "عنصر",
   "sync.items": "عناصر",
+  "sync.failed": "فشل",
+  "sync.failedDesc": "عنصر/عناصر فشلت بعد الحد الأقصى للمحاولات — انقر للحذف",
+  "sync.conflictToast": "تم حل التعارض — تم الاحتفاظ بالإصدار الأحدث",
+  "sync.syncedToast": "تمت مزامنة جميع التغييرات بنجاح",
+  "sync.retryToast": "جارٍ مزامنة التغييرات المعلقة...",
 
   "analytics.title": "التحليلات التنفيذية",
   "analytics.subtitle": "نظرة شاملة على المحفظة والتدفق النقدي",

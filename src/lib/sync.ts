@@ -5,6 +5,7 @@ import { useAppStore } from "./store";
 
 const QUEUE_KEY = "batipro-sync-queue-v2";
 const MAX_RETRIES = 5;
+const SYNC_INTERVAL = 60_000; // auto-retry every 60s when online with pending ops
 
 export interface QueuedOp {
   id: string;
@@ -20,6 +21,8 @@ export interface QueuedOp {
   lastError?: string;
   /** Whether this op had a conflict that was auto-resolved. */
   conflictResolved?: boolean;
+  /** Human-readable label for this op (shown in sync queue UI). */
+  label?: string;
 }
 
 function readQueue(): QueuedOp[] {
@@ -70,9 +73,36 @@ export function getQueueLength(): number {
   return readQueue().length;
 }
 
+/** Returns the full queue (for the sync settings panel diagnostics). */
+export function getQueue(): QueuedOp[] {
+  return readQueue();
+}
+
+/** Remove a single op from the queue (manual discard of a failed op). */
+export function discardOp(id: string) {
+  const q = readQueue().filter((op) => op.id !== id);
+  writeQueue(q);
+  useAppStore.getState().setPendingSync(q.length);
+}
+
+/**
+ * Module-level reference to the active flush function.
+ * Set by useOfflineSync on mount; allows connection-status and settings
+ * to trigger a manual retry without needing the hook.
+ */
+let flushFn: (() => Promise<void>) | null = null;
+
+/** Manually trigger a sync flush (used by connection-status retry button). */
+export async function flushSyncQueue() {
+  if (flushFn) {
+    await flushFn();
+  }
+}
+
 /**
  * Tracks online/offline status and replays queued operations when connectivity returns.
- * Implements conflict-safe retry with version tracking and max retry limits.
+ * Implements conflict-safe retry with version tracking, max retry limits, and
+ * auto-retry every 60s. Emits toast notifications for sync completion and conflicts.
  * Mount once at the app root.
  */
 export function useOfflineSync() {
@@ -93,9 +123,12 @@ export function useOfflineSync() {
     setSyncing(true);
     const remaining: QueuedOp[] = [];
     let changed = false;
+    let syncedCount = 0;
+    let conflictCount = 0;
+    let failedCount = 0;
 
     for (const op of q) {
-      // Skip ops that exceeded max retries — they stay in the queue for manual retry
+      // Skip ops that exceeded max retries — they stay in the queue for manual retry/discard
       if (op.retries >= MAX_RETRIES) {
         remaining.push(op);
         continue;
@@ -111,19 +144,22 @@ export function useOfflineSync() {
           body: op.body,
         });
         if (!res.ok) {
-          // 409 Conflict — server has a newer version. Mark as resolved, drop the op
-          // so field edits never overwrite newer changes silently.
+          // 409 Conflict — server has a newer version. Drop the op so
+          // field edits never overwrite newer changes silently.
           if (res.status === 409) {
             changed = true;
+            conflictCount++;
             continue; // skip re-queueing — server version wins
           }
           throw new Error(`sync failed ${res.status}`);
         }
         changed = true;
+        syncedCount++;
       } catch (e) {
         const msg = e instanceof Error ? e.message : "network error";
         remaining.push({ ...op, retries: op.retries + 1, lastError: msg });
         changed = true;
+        failedCount++;
       }
     }
 
@@ -131,12 +167,31 @@ export function useOfflineSync() {
       writeQueue(remaining);
       setPendingSync(remaining.length);
       setLastSync(Date.now());
+
+      // Emit toast notifications (lazy import to avoid circular deps in SSR)
+      import("sonner").then(({ toast }) => {
+        if (conflictCount > 0) {
+          toast.warning(`Conflict resolved — ${conflictCount} item(s) kept the newer server version`, {
+            description: "Your offline edit was not applied to prevent overwriting newer data.",
+          });
+        }
+        if (syncedCount > 0 && remaining.length === 0) {
+          toast.success(`All ${syncedCount} change(s) synced successfully`);
+        }
+        if (failedCount > 0 && remaining.length > 0) {
+          toast.error(`${failedCount} item(s) failed to sync — will retry`, {
+            description: `${remaining.length} pending in queue`,
+          });
+        }
+      });
     }
     setSyncing(false);
     syncingRef.current = false;
   }, [setSyncing, setPendingSync, setLastSync]);
 
   useEffect(() => {
+    // Register the flush function so connection-status / settings can trigger manual retry.
+    flushFn = flush;
     const update = () => setOnline(navigator.onLine);
     update();
     const onOnline = () => { setOnline(true); flush(); };
@@ -145,18 +200,26 @@ export function useOfflineSync() {
     window.addEventListener("offline", onOffline);
     // initial pending count
     setPendingSync(readQueue().length);
-    // attempt initial flush if online
+    // attempt initial flush if online + set up auto-retry interval
     if (navigator.onLine) {
       const t = setTimeout(flush, 1500);
+      const interval = setInterval(() => {
+        if (navigator.onLine && getQueueLength() > 0 && !syncingRef.current) {
+          flush();
+        }
+      }, SYNC_INTERVAL);
       return () => {
         clearTimeout(t);
+        clearInterval(interval);
         window.removeEventListener("online", onOnline);
         window.removeEventListener("offline", onOffline);
+        flushFn = null;
       };
     }
     return () => {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
+      flushFn = null;
     };
   }, [setOnline, setPendingSync, flush]);
 

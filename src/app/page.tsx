@@ -8,6 +8,8 @@ import { MainNav } from "@/components/shared/main-nav";
 import { UnifiedLogin, SuspendedScreen } from "@/components/auth/unified-login";
 import { AdminPortal } from "@/components/auth/admin-portal";
 import { DashboardView } from "@/components/dashboard-v2/dashboard-view";
+import { AnalyticsView } from "@/components/analytics/analytics-view";
+import { GlobalSearch } from "@/components/search/global-search";
 import { ProjectsView, ProjectDetailView } from "@/components/projects/projects-view";
 import { WorkforceView } from "@/components/workforce/workforce-view";
 import { ChecksView } from "@/components/checks/checks-view";
@@ -22,6 +24,8 @@ import { SettingsView } from "@/components/settings/settings-view";
 import { AssistantBar } from "@/components/assistant/assistant-bar";
 import { useSessionSync } from "@/hooks/use-session-sync";
 import { useMounted } from "@/hooks/use-mounted";
+import { usePermissions } from "@/hooks/use-permissions";
+import { canAccessView } from "@/lib/permissions";
 
 export default function Home() {
   const view = useAppStore((s) => s.view);
@@ -29,10 +33,9 @@ export default function Home() {
   const currentUser = useAppStore((s) => s.currentUser);
   const isAdmin = useAppStore((s) => s.isAdmin);
   const setView = useAppStore((s) => s.setView);
+  const perm = usePermissions();
 
   // Detect the dedicated Admin Portal via ?portal=admin query param.
-  // This is the secure, separate routing flow — not linked from the main UI.
-  // useMounted avoids SSR/client hydration mismatch on window access.
   const mounted = useMounted();
   const isAdminPortal = mounted && typeof window !== "undefined"
     ? new URLSearchParams(window.location.search).get("portal") === "admin"
@@ -45,18 +48,12 @@ export default function Home() {
     }
   }, [currentUser, setView]);
 
-  // NOTE: Offline suspended-status enforcement is handled at render time below
-  // (SuspendedScreen). We do NOT call signOut() in an effect because that would
-  // immediately clear the session before the user sees the suspension notice.
-  // The session-sync hook updates the cached status; the render check blocks access.
-
   // Run the session-sync hook only when authenticated (validates token online).
   useSessionSync();
 
   // === Routing decision tree ===
 
   // 1. Dedicated Admin Portal route (?portal=admin) — only when NOT authenticated.
-  //    Once authenticated as admin, the normal app renders.
   if (isAdminPortal && !currentUser) {
     return <AdminPortal />;
   }
@@ -76,9 +73,14 @@ export default function Home() {
     setView("dashboard");
   }
 
+  // Permission guard: if the user's role doesn't permit this view, redirect to dashboard.
+  if (!canAccessView(perm, view) && view !== "settings" && view !== "login") {
+    setView("dashboard");
+  }
+
   // Show nav for all main module views
-  const showNav = ["dashboard", "projects", "project-detail", "workforce", "checks", "materials", "subcontractors", "equipment", "tasks", "documents", "tools", "settings"].includes(view);
-  // Show assistant bar on main operational views (not admin/settings)
+  const showNav = ["dashboard", "analytics", "projects", "project-detail", "workforce", "checks", "materials", "subcontractors", "equipment", "tasks", "documents", "tools", "settings"].includes(view);
+  // Show assistant bar on main operational views (not admin/settings/analytics)
   const showAssistant = ["dashboard", "projects", "project-detail", "workforce", "checks", "materials", "subcontractors", "equipment", "tasks", "documents"].includes(view);
 
   return (
@@ -87,6 +89,7 @@ export default function Home() {
       {showNav && <MainNav />}
       <main className="flex-1 w-full mx-auto max-w-7xl px-3 sm:px-6 py-6 sm:py-8 pb-24 sm:pb-8">
         {view === "dashboard" && <DashboardView />}
+        {view === "analytics" && <AnalyticsView />}
         {view === "projects" && <ProjectsView />}
         {view === "project-detail" && selectedProjectId && <ProjectDetailView projectId={selectedProjectId} />}
         {view === "workforce" && <WorkforceView />}
@@ -102,6 +105,7 @@ export default function Home() {
       </main>
       <Footer />
       {showAssistant && <AssistantBar />}
+      <GlobalSearch />
     </div>
   );
 }

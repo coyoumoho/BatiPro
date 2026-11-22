@@ -4,7 +4,7 @@ import { useState } from "react";
 import {
   MoreHorizontal, Ban, CheckCircle2, CalendarPlus, BadgeCheck,
   Trash2, ShieldCheck, ArrowLeft, Search, Users, UserCheck,
-  UserX, Clock, Loader2,
+  UserX, Clock, Loader2, UserCog,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuLabel,
+  DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -246,6 +247,34 @@ export function AdminDashboard() {
                               <DropdownMenuItem onClick={() => setLicenseUser(u)} className="gap-2 cursor-pointer">
                                 <BadgeCheck className="h-4 w-4 text-primary" /> {t("action.updateLicense")}
                               </DropdownMenuItem>
+                              {u.role !== "admin" && (
+                                <DropdownMenuSub>
+                                  <DropdownMenuSubTrigger className="gap-2 cursor-pointer">
+                                    <UserCog className="h-4 w-4 text-primary" /> {t("role.teamRole")}
+                                  </DropdownMenuSubTrigger>
+                                  <DropdownMenuSubContent>
+                                    {(["owner", "supervisor", "accountant"] as const).map((tr) => (
+                                      <DropdownMenuItem
+                                        key={tr}
+                                        onClick={async () => {
+                                          setBusyId(u.id);
+                                          await apiRequest(`/api/users/${u.id}`, "PATCH", { teamRole: tr });
+                                          setBusyId(null);
+                                          toast.success(t("role.updateTitle"));
+                                          refetch();
+                                        }}
+                                        className="gap-2 cursor-pointer"
+                                      >
+                                        {tr === (u.teamRole || "owner") && <CheckCircle2 className="h-3.5 w-3.5 text-success" />}
+                                        <span className="flex flex-col">
+                                          <span className="text-sm font-medium">{t(`role.${tr}`)}</span>
+                                          <span className="text-xs text-muted-foreground">{t(`role.${tr}Desc`)}</span>
+                                        </span>
+                                      </DropdownMenuItem>
+                                    ))}
+                                  </DropdownMenuSubContent>
+                                </DropdownMenuSub>
+                              )}
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
                                 onClick={() => setDeleteUser(u)}

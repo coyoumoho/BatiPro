@@ -41,6 +41,7 @@ export async function GET(req: NextRequest) {
         email: user.email,
         name: user.name,
         role: user.role,
+        teamRole: user.teamRole || "owner",
         status: user.status,
         licenseTier: user.licenseTier,
         company: user.company,

@@ -5,6 +5,7 @@ import type { Language } from "./i18n";
 export type View =
   | "login"
   | "dashboard"
+  | "analytics"
   | "projects"
   | "project-detail"
   | "workforce"
@@ -34,6 +35,7 @@ export interface CurrentUser {
   email: string;
   name: string;
   role: "admin" | "user";
+  teamRole?: "owner" | "supervisor" | "accountant";
   status: "active" | "suspended";
   licenseTier?: string;
   company?: string | null;
@@ -52,6 +54,8 @@ interface AppState {
   workforceTab: WorkforceTab;
   materialsTab: MaterialsTab;
   toolsTab: ToolsTab;
+  // global search
+  globalSearchOpen: boolean;
   // prefs
   language: Language;
   online: boolean;
@@ -66,6 +70,7 @@ interface AppState {
   setWorkforceTab: (t: WorkforceTab) => void;
   setMaterialsTab: (t: MaterialsTab) => void;
   setToolsTab: (t: ToolsTab) => void;
+  setGlobalSearchOpen: (v: boolean) => void;
   setLanguage: (l: Language) => void;
   setOnline: (o: boolean) => void;
   setSyncing: (s: boolean) => void;
@@ -89,6 +94,7 @@ export const useAppStore = create<AppState>()(
       workforceTab: "workers",
       materialsTab: "purchases",
       toolsTab: "calculator",
+      globalSearchOpen: false,
       language: "fr",
       online: true,
       syncing: false,
@@ -101,6 +107,7 @@ export const useAppStore = create<AppState>()(
       setWorkforceTab: (t) => set({ workforceTab: t }),
       setMaterialsTab: (t) => set({ materialsTab: t }),
       setToolsTab: (t) => set({ toolsTab: t }),
+      setGlobalSearchOpen: (v) => set({ globalSearchOpen: v }),
       setLanguage: (l) => set({ language: l }),
       setOnline: (o) => set({ online: o }),
       setSyncing: (s) => set({ syncing: s }),

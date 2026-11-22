@@ -1,5 +1,6 @@
 import { PHASE3_EN, PHASE3_FR, PHASE3_AR } from "./i18n-phase3";
 import { AUTH_EN, AUTH_FR, AUTH_AR } from "./i18n-auth";
+import { PHASE5_EN, PHASE5_FR, PHASE5_AR } from "./i18n-phase5";
 import { PHASE4_EN, PHASE4_FR, PHASE4_AR } from "./i18n-phase4";
 
 export type Language = "en" | "fr" | "ar";
@@ -1145,9 +1146,9 @@ const ar: Dict = {
 };
 
 export const translations: Record<Language, Dict> = {
-  en: { ...en, ...PHASE3_EN, ...AUTH_EN, ...PHASE4_EN },
-  fr: { ...fr, ...PHASE3_FR, ...AUTH_FR, ...PHASE4_FR },
-  ar: { ...ar, ...PHASE3_AR, ...AUTH_AR, ...PHASE4_AR },
+  en: { ...en, ...PHASE3_EN, ...AUTH_EN, ...PHASE4_EN, ...PHASE5_EN },
+  fr: { ...fr, ...PHASE3_FR, ...AUTH_FR, ...PHASE4_FR, ...PHASE5_FR },
+  ar: { ...ar, ...PHASE3_AR, ...AUTH_AR, ...PHASE4_AR, ...PHASE5_AR },
 };
 
 export function translate(lang: Language, key: string, vars?: Record<string, string | number>): string {

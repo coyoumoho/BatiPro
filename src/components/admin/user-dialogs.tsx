@@ -20,6 +20,7 @@ export interface User {
   email: string;
   name: string;
   role: string;
+  teamRole?: string;
   status: string;
   licenseTier: string;
   trialEndsAt: string | null;

@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
         email: admin.email,
         name: admin.name,
         role: admin.role,
+        teamRole: admin.teamRole || "owner",
         status: admin.status,
         licenseTier: admin.licenseTier,
         token,

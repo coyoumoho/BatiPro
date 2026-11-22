@@ -86,3 +86,58 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     },
   });
 }
+
+// PATCH /api/projects/[id] — update project fields
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await params;
+    const body = await req.json();
+    const allowed = ["name", "client", "clientPhone", "clientEmail", "location", "status", "budget", "contractValue", "progress", "endDate", "manager", "crewSize", "description"];
+    const data: Record<string, unknown> = {};
+    for (const k of allowed) {
+      if (k in body) data[k] = body[k];
+    }
+    const project = await db.project.update({ where: { id }, data });
+    return NextResponse.json({ ok: true, project });
+  } catch (e) {
+    return NextResponse.json({ ok: false, error: String(e) }, { status: 500 });
+  }
+}
+
+// DELETE /api/projects/[id]
+// Cascades all child records to prevent orphaned data:
+// attendance, worker advances, materials, finances, client payments, checks,
+// subcontractors + their payments, equipment logs, site tasks.
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await params;
+    const existing = await db.project.findUnique({ where: { id } });
+    if (!existing) return NextResponse.json({ ok: false, error: "notfound" }, { status: 404 });
+
+    // Delete children first (order matters for referential integrity)
+    await db.attendance.deleteMany({ where: { projectId: id } });
+    await db.workerAdvance.deleteMany({ where: { projectId: id } });
+    await db.materialPurchase.deleteMany({ where: { projectId: id } });
+    await db.financialRecord.deleteMany({ where: { projectId: id } });
+    await db.clientPayment.deleteMany({ where: { projectId: id } });
+    await db.checkNote.deleteMany({ where: { projectId: id } });
+    await db.equipmentLog.deleteMany({ where: { projectId: id } });
+    await db.siteTask.deleteMany({ where: { projectId: id } });
+    // Subcontractors + their payments
+    const subs = await db.subcontractor.findMany({ where: { projectId: id }, select: { id: true } });
+    if (subs.length > 0) {
+      await db.subcontractorPayment.deleteMany({ where: { subcontractorId: { in: subs.map((s) => s.id) } } });
+      await db.subcontractor.deleteMany({ where: { projectId: id } });
+    }
+    // Unlink equipment assigned to this project (don't delete the equipment record itself)
+    await db.equipment.updateMany({ where: { projectId: id }, data: { projectId: null } });
+    // Unlink generated documents
+    await db.generatedDocument.updateMany({ where: { projectId: id }, data: { projectId: null } });
+    // Finally delete the project
+    await db.project.delete({ where: { id } });
+
+    return NextResponse.json({ ok: true, deleted: id });
+  } catch (e) {
+    return NextResponse.json({ ok: false, error: String(e) }, { status: 500 });
+  }
+}

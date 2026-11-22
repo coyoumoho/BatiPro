@@ -15,7 +15,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   try {
     const { id } = await params;
     const body = await req.json();
-    const allowed = ["name", "company", "phone", "role", "status", "licenseTier", "trialEndsAt", "expiresAt"];
+    const allowed = ["name", "company", "phone", "role", "status", "licenseTier", "trialEndsAt", "expiresAt", "teamRole"];
     const data: Record<string, unknown> = {};
     for (const k of allowed) {
       if (k in body) {

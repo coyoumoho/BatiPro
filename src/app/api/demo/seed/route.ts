@@ -35,6 +35,19 @@ export async function POST() {
     }
 
     // Upsert users (skip admin which we already have)
+    // Assign teamRole to demonstrate the permission system.
+    const userTeamRoles: Record<string, "owner" | "supervisor" | "accountant"> = {
+      "youssef.alaoui@atlasbuild.ma": "owner",
+      "fatima.benani@constructioncasa.ma": "supervisor",
+      "karim.ziani@procbat.ma": "supervisor",
+      "nadia.fahim@modernbat.ma": "accountant",
+      "hassan.bennani@saharabuild.ma": "owner",
+      "imane.sebti@constructplus.ma": "accountant",
+      "rachid.bouzid@magrebtp.ma": "supervisor",
+      "khadija.amiar@baticonstr.ma": "owner",
+      "omar.tazi@gulfconstruct.ma": "supervisor",
+      "said.elamrani@saharabuild.ma": "accountant",
+    };
     for (const u of DEMO_USERS) {
       if (u.email === adminEmail) continue;
       const existing = await db.user.findFirst({ where: { email: u.email } });
@@ -50,6 +63,7 @@ export async function POST() {
             expiresAt: u.expiresAt,
             phone: u.phone,
             company: u.company,
+            teamRole: userTeamRoles[u.email] || "owner",
           },
         });
       }

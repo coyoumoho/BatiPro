@@ -11,6 +11,7 @@ export interface DemoUser {
   expiresAt: Date | null;
   phone: string;
   company: string;
+  teamRole?: "owner" | "supervisor" | "accountant";
 }
 
 export interface DemoProject {

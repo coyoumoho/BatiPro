@@ -192,9 +192,16 @@ export function AdminDashboard() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline" className={u.role === "admin" ? "border-primary/30 text-primary" : ""}>
-                            {u.role === "admin" ? t("admin.role.admin") : t("admin.role.user")}
-                          </Badge>
+                          <div className="flex flex-col gap-1">
+                            <Badge variant="outline" className={u.role === "admin" ? "border-primary/30 text-primary" : ""}>
+                              {u.role === "admin" ? t("admin.role.admin") : t("admin.role.user")}
+                            </Badge>
+                            {u.role !== "admin" && u.teamRole && (
+                              <Badge variant="outline" className="text-[10px] w-fit">
+                                {t(`role.${u.teamRole}`)}
+                              </Badge>
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <LicenseBadge tier={u.licenseTier} t={t} />

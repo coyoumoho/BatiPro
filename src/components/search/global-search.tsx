@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Search, X, Building2, HardHat, FileCheck, Package, Wrench, FileText,
-  Users, ChevronRight, Loader2,
+  Users, ChevronRight, Loader2, ListChecks,
 } from "lucide-react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -23,6 +23,7 @@ interface SearchResult {
   equipment: Array<{ id: string; name: string; type: string; ownership: string; status: string; projectName: string | null }>;
   documents: Array<{ id: string; number: string; type: string; createdAt: string }>;
   subcontractors: Array<{ id: string; name: string; specialty: string; status: string; projectName: string }>;
+  tasks: Array<{ id: string; title: string; category: string; status: string; priority: string; assignee: string | null; projectName: string }>;
 }
 
 const CATEGORIES = [
@@ -34,6 +35,7 @@ const CATEGORIES = [
   { key: "equipment", labelKey: "search.equipment", icon: Wrench },
   { key: "documents", labelKey: "search.documents", icon: FileText },
   { key: "subcontractors", labelKey: "nav.subcontractors", icon: Users },
+  { key: "tasks", labelKey: "nav.tasks", icon: ListChecks },
 ] as const;
 
 export function GlobalSearch() {
@@ -95,6 +97,7 @@ export function GlobalSearch() {
     else if (cat === "equipment") { setView("equipment"); setOpen(false); }
     else if (cat === "documents") { setView("documents"); setOpen(false); }
     else if (cat === "subcontractors") { setView("subcontractors"); setOpen(false); }
+    else if (cat === "tasks") { setView("tasks"); setOpen(false); }
   };
 
   const totalCount = results
@@ -169,6 +172,7 @@ export function GlobalSearch() {
                     <ResultSection title={t("search.equipment")} items={results.equipment.map((e) => ({ id: e.id, title: e.name, subtitle: `${e.type} · ${e.projectName || "—"}`, badge: e.status }))} cat="equipment" onClick={handleResultClick} />
                     <ResultSection title={t("search.documents")} items={results.documents.map((d) => ({ id: d.id, title: d.number, subtitle: formatDate(d.createdAt, language), badge: d.type }))} cat="documents" onClick={handleResultClick} />
                     <ResultSection title={t("nav.subcontractors")} items={results.subcontractors.map((s) => ({ id: s.id, title: s.name, subtitle: `${s.specialty} · ${s.projectName}`, badge: s.status }))} cat="subcontractors" onClick={handleResultClick} />
+                    <ResultSection title={t("nav.tasks")} items={results.tasks.map((tk) => ({ id: tk.id, title: tk.title, subtitle: `${tk.category} · ${tk.projectName}`, badge: tk.status }))} cat="tasks" onClick={handleResultClick} />
                   </>
                 )}
                 {results && activeCat !== "all" && activeCat !== "suppliers" && (
@@ -181,6 +185,7 @@ export function GlobalSearch() {
                       if (activeCat === "equipment") return { id: item.id as string, title: item.name as string, subtitle: `${item.type} · ${item.projectName || "—"}`, badge: item.status as string };
                       if (activeCat === "documents") return { id: item.id as string, title: item.number as string, subtitle: formatDate(item.createdAt as string, language), badge: item.type as string };
                       if (activeCat === "subcontractors") return { id: item.id as string, title: item.name as string, subtitle: `${item.specialty} · ${item.projectName}`, badge: item.status as string };
+                      if (activeCat === "tasks") return { id: item.id as string, title: item.title as string, subtitle: `${item.category} · ${item.projectName}`, badge: item.status as string };
                       return { id: item.id as string, title: String(item), subtitle: "", badge: null };
                     })}
                     cat={activeCat}

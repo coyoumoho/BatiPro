@@ -142,13 +142,11 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "batipro-store",
-      // Defer hydration until after first paint so the initial server/client
-      // render match (currentUser=null, view="login") and Zustand rehydrates
-      // synchronously on mount via useAppStore.persist.rehydrate() in page.tsx.
-      // This prevents the blank-viewport race where the persisted "view" (e.g.
-      // "analytics") renders before currentUser hydrates, then the auth-guard
-      // effect resets view to "login" leaving main empty.
-      skipHydration: true,
+      // Do NOT use skipHydration — it causes the loading freeze.
+      // Zustand auto-hydrates synchronously from localStorage on first client render,
+      // which is safe because the server render also produces the login shell
+      // (currentUser=null). If localStorage has a cached session, the client
+      // re-renders immediately after hydration with the persisted state.
       partialize: (state) => ({
         currentUser: state.currentUser,
         isAdmin: state.isAdmin,
@@ -160,6 +158,20 @@ export const useAppStore = create<AppState>()(
         lastSync: state.lastSync,
         guideSeen: state.guideSeen,
       }),
+      // onRehydrateStorage is called AFTER the store rehydrates from localStorage.
+      // We use it to validate the persisted view — if the user is authenticated
+      // but the view is "login" (stale), redirect to the dashboard.
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        // If the user is authenticated but the view is "login", fix it.
+        if (state.currentUser && state.view === "login") {
+          state.view = state.currentUser.role === "admin" ? "admin" : "dashboard";
+        }
+        // If no user but view is not "login", reset to login.
+        if (!state.currentUser && state.view !== "login") {
+          state.view = "login";
+        }
+      },
     }
   )
 );

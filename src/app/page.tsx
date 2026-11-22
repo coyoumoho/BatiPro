@@ -23,7 +23,7 @@ import { AdminDashboard } from "@/components/admin/admin-dashboard";
 import { SettingsView } from "@/components/settings/settings-view";
 import { AssistantBar } from "@/components/assistant/assistant-bar";
 import { useSessionSync } from "@/hooks/use-session-sync";
-import { useHydrated } from "@/hooks/use-hydrated";
+import { useMounted } from "@/hooks/use-mounted";
 import { usePermissions } from "@/hooks/use-permissions";
 import { canAccessView } from "@/lib/permissions";
 
@@ -45,32 +45,26 @@ export default function Home() {
   const setView = useAppStore((s) => s.setView);
   const perm = usePermissions();
 
-  // === Hydration guard ===
-  // The Zustand store uses skipHydration: true, so on first client render
-  // the store has its default values (currentUser=null, view="login").
-  // useHydrated() returns false until the persisted state is rehydrated,
-  // then returns true. This prevents the blank-viewport race where a stale
-  // "view" (e.g. "analytics") renders before currentUser hydrates.
-  const hydrated = useHydrated();
+  // useMounted returns false during SSR and true after client mount.
+  // This prevents hydration mismatches without blocking render (no freeze).
+  const mounted = useMounted();
 
   // Detect the dedicated Admin Portal via ?portal=admin query param.
-  const isAdminPortal = hydrated && typeof window !== "undefined"
+  // Only check after mount to avoid SSR window access.
+  const isAdminPortal = mounted && typeof window !== "undefined"
     ? new URLSearchParams(window.location.search).get("portal") === "admin"
     : false;
 
   // === Auth & view guard (in an effect, not during render) ===
-  // Moves all setView() calls into an effect to avoid render-phase state updates
-  // which can cause React to silently skip the update or throw.
+  // All setView() calls go in an effect to avoid render-phase state updates.
   useEffect(() => {
-    if (!hydrated) return;
-
     // If not authenticated, force the login view.
     if (!currentUser) {
       if (view !== "login") setView("login");
       return;
     }
 
-    // If the cached status is suspended, the SuspendedScreen renders — no view change needed.
+    // If the cached status is suspended, the SuspendedScreen renders — no view change.
     if (currentUser.status === "suspended") return;
 
     // Guard: non-admins cannot reach the admin dashboard.
@@ -79,7 +73,7 @@ export default function Home() {
       return;
     }
 
-    // Permission guard: if the user's role doesn't permit this view, redirect to dashboard.
+    // Permission guard: if the user's role doesn't permit this view, redirect.
     if (view !== "settings" && view !== "login" && !canAccessView(perm, view)) {
       setView("dashboard");
       return;
@@ -90,23 +84,22 @@ export default function Home() {
     if (view === "login" || !VALID_VIEWS.has(view)) {
       setView(isAdmin ? "admin" : "dashboard");
     }
-  }, [hydrated, currentUser, view, isAdmin, perm, setView]);
+  }, [currentUser, view, isAdmin, perm, setView]);
 
-  // Run the session-sync hook only when authenticated (validates token online).
+  // Run the session-sync hook (validates token online when authenticated).
   useSessionSync();
 
   // === Routing decision tree ===
-  // Before hydration: render the login shell to match SSR output (prevents mismatch).
-  if (!hydrated) {
-    return <UnifiedLogin />;
-  }
+  // Before mount: SSR renders the login shell (currentUser is null on server).
+  // After mount: Zustand has already auto-hydrated from localStorage, so
+  // currentUser is populated if a valid session exists.
 
   // 1. Dedicated Admin Portal route (?portal=admin) — only when NOT authenticated.
   if (isAdminPortal && !currentUser) {
     return <AdminPortal />;
   }
 
-  // 2. Not authenticated → show the user-only unified login (no admin exposure).
+  // 2. Not authenticated → show the user-only unified login.
   if (!currentUser) {
     return <UnifiedLogin />;
   }
@@ -116,15 +109,14 @@ export default function Home() {
     return <SuspendedScreen />;
   }
 
-  // 4. Fallback: if the view is invalid or "login" (shouldn't happen after the guard
-  //    effect, but as a safety net), show the dashboard for authenticated users.
+  // 4. Compute the effective view (fallback for stale/invalid views).
   const effectiveView = (view === "login" || !VALID_VIEWS.has(view))
     ? (isAdmin ? "admin" : "dashboard")
     : view;
 
-  // Show nav for all main module views
+  // Show nav for all main module views (not admin)
   const showNav = VALID_VIEWS.has(effectiveView) && effectiveView !== "admin";
-  // Show assistant bar on main operational views (not admin/settings/analytics)
+  // Show assistant bar on main operational views
   const showAssistant = ["dashboard", "projects", "project-detail", "workforce", "checks", "materials", "subcontractors", "equipment", "tasks", "documents"].includes(effectiveView);
 
   return (

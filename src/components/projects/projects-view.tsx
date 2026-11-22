@@ -290,7 +290,9 @@ interface ProjectDetail {
     inflows: number;
     materialsCost: number;
     laborCost: number;
+    miscExpenses: number;
     equipmentCost: number;
+    subcontractorCost: number;
     totalAdvances: number;
     totalOutflows: number;
     netProfit: number;
@@ -437,6 +439,12 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
             <OutflowRow icon={<Package />} label={t("proj.detail.outflow.materials")} amount={summary.materialsCost} total={summary.totalOutflows} language={language} />
             <OutflowRow icon={<HardHat />} label={t("proj.detail.outflow.labor")} amount={summary.laborCost} total={summary.totalOutflows} language={language} />
             <OutflowRow icon={<Wrench />} label={t("proj.detail.outflow.equipment")} amount={summary.equipmentCost} total={summary.totalOutflows} language={language} />
+            {summary.subcontractorCost > 0 && (
+              <OutflowRow icon={<Users />} label={t("proj.detail.outflow.subcontractors")} amount={summary.subcontractorCost} total={summary.totalOutflows} language={language} />
+            )}
+            {summary.miscExpenses > 0 && (
+              <OutflowRow icon={<Wallet />} label={t("proj.detail.outflow.misc")} amount={summary.miscExpenses} total={summary.totalOutflows} language={language} />
+            )}
             <div className="h-px bg-border" />
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold">{t("proj.detail.outflow.total")}</span>

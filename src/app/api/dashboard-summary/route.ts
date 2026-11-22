@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [projects, workers, payments, materials, finances, checks, attendance] = await Promise.all([
+  const [projects, workers, payments, materials, finances, checks, attendance, equipmentLogs, subcontractorPayments] = await Promise.all([
     db.project.findMany(),
     db.crewMember.count({ where: { status: "active" } }),
     db.clientPayment.findMany(),
@@ -13,6 +13,8 @@ export async function GET() {
     db.financialRecord.findMany(),
     db.checkNote.findMany(),
     db.attendance.findMany(),
+    db.equipmentLog.findMany(),
+    db.subcontractorPayment.findMany(),
   ]);
 
   const activeProjects = projects.filter((p) => p.status === "active").length;
@@ -21,9 +23,13 @@ export async function GET() {
   // Global inflows = all client payments
   const totalInflows = payments.reduce((s, p) => s + p.amount, 0);
 
-  // Global outflows: materials + equipment/misc expenses + labor (from attendance)
+  // Global outflows: materials + misc expenses + equipment logs + subcontractor payments + labor
   const materialsCost = materials.reduce((s, m) => s + m.totalCost, 0);
-  const equipmentCost = finances.filter((f) => f.type === "expense").reduce((s, f) => s + f.amount, 0);
+  const miscExpenses = finances.filter((f) => f.type === "expense").reduce((s, f) => s + f.amount, 0);
+  // Phase 4: equipment rental/maintenance/repair/fuel logs
+  const equipmentLogCost = equipmentLogs.reduce((s, e) => s + e.amount, 0);
+  // Phase 4: subcontractor payments (advances + milestones)
+  const subcontractorCost = subcontractorPayments.reduce((s, sp) => s + sp.amount, 0);
 
   // Labor cost from attendance (need worker daily rates)
   const allWorkers = await db.crewMember.findMany();
@@ -48,7 +54,7 @@ export async function GET() {
   }
   for (const v of monthlyByProject.values()) laborCost += v;
 
-  const totalOutflows = materialsCost + laborCost + equipmentCost;
+  const totalOutflows = materialsCost + laborCost + miscExpenses + equipmentLogCost + subcontractorCost;
   const netProfit = totalInflows - totalOutflows;
   const profitMargin = totalContractValue > 0 ? Math.round((netProfit / totalContractValue) * 100) : 0;
 
@@ -64,15 +70,19 @@ export async function GET() {
   // Top projects by net profit
   const projectNetProfit = await Promise.all(
     projects.slice(0, 6).map(async (p) => {
-      const [pays, mats, fins, atts] = await Promise.all([
+      const [pays, mats, fins, atts, eqLogs, subPays] = await Promise.all([
         db.clientPayment.aggregate({ where: { projectId: p.id }, _sum: { amount: true } }),
         db.materialPurchase.aggregate({ where: { projectId: p.id }, _sum: { totalCost: true } }),
         db.financialRecord.aggregate({ where: { projectId: p.id, type: "expense" }, _sum: { amount: true } }),
         db.attendance.findMany({ where: { projectId: p.id } }),
+        db.equipmentLog.aggregate({ where: { projectId: p.id }, _sum: { amount: true } }),
+        db.subcontractorPayment.aggregate({ where: { projectId: p.id }, _sum: { amount: true } }),
       ]);
       const inflow = pays._sum.amount || 0;
       const mat = mats._sum.totalCost || 0;
-      const equip = fins._sum.amount || 0;
+      const misc = fins._sum.amount || 0;
+      const eqCost = eqLogs._sum.amount || 0;
+      const subCost = subPays._sum.amount || 0;
       let lab = 0;
       const pWorkers = allWorkers.filter((w) => w.projectId === p.id);
       const pwMap = new Map(pWorkers.map((w) => [w.id, w]));
@@ -89,7 +99,7 @@ export async function GET() {
           lab += w.monthlySalary * months;
         }
       }
-      const outflow = mat + equip + lab;
+      const outflow = mat + misc + eqCost + subCost + lab;
       return {
         id: p.id,
         name: p.name,

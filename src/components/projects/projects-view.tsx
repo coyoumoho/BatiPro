@@ -28,6 +28,7 @@ import { formatCurrency, formatCurrencyCompact, formatDate, toDateInputValue } f
 import { toast } from "sonner";
 import { DuotoneIcon } from "@/components/shared/duotone-icon";
 import { BudgetAlert } from "@/components/shared/budget-alert";
+import { FetchError } from "@/components/shared/fetch-error";
 import { EmptyState } from "@/components/dashboard/stat-card";
 import { ClientProgressSection } from "@/components/client-progress/client-progress-view";
 
@@ -309,8 +310,23 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
   const closeProject = useAppStore((s) => s.closeProject);
   const language = useAppStore((s) => s.language);
   const { t } = useI18n();
-  const { data, loading } = useFetch<ProjectDetail>(`/api/projects/${projectId}`);
+  const { data, loading, error, refetch } = useFetch<ProjectDetail>(`/api/projects/${projectId}`);
   const [payOpen, setPayOpen] = useState(false);
+
+  // Error fallback: show error banner with retry button.
+  if (error && !loading && !data) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-start gap-3">
+          <Button variant="ghost" size="icon" onClick={closeProject} className="h-9 w-9 shrink-0">
+            <ArrowLeft className="h-4 w-4 rtl-flip" />
+          </Button>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight pt-1">{t("proj.title")}</h1>
+        </div>
+        <FetchError error={error} onRetry={refetch} />
+      </div>
+    );
+  }
 
   if (loading || !data) {
     return (

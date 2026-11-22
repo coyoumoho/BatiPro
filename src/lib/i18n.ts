@@ -390,6 +390,8 @@ const en: Dict = {
   // Misc
   "misc.loading": "Loading...",
   "misc.noResults": "No results found",
+  "fetch.error": "Failed to load data",
+  "fetch.retry": "Retry",
   "misc.confirm": "Confirm",
   "misc.cancel": "Cancel",
   "misc.save": "Save",
@@ -760,6 +762,8 @@ const fr: Dict = {
 
   "misc.loading": "Chargement...",
   "misc.noResults": "Aucun résultat",
+  "fetch.error": "Échec du chargement",
+  "fetch.retry": "Réessayer",
   "misc.confirm": "Confirmer",
   "misc.cancel": "Annuler",
   "misc.save": "Enregistrer",
@@ -1130,6 +1134,8 @@ const ar: Dict = {
 
   "misc.loading": "جارٍ التحميل...",
   "misc.noResults": "لا توجد نتائج",
+  "fetch.error": "فشل تحميل البيانات",
+  "fetch.retry": "إعادة المحاولة",
   "misc.confirm": "تأكيد",
   "misc.cancel": "إلغاء",
   "misc.save": "حفظ",

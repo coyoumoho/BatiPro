@@ -12,9 +12,15 @@ interface FetchState<T> {
 }
 
 /**
- * Data fetching hook with offline-aware retry and cache.
- * On network failure, enqueues a read as a no-op (so the offline banner shows)
- * and returns last known data.
+ * Data fetching hook with offline-aware retry, error fallbacks, and loading skeletons.
+ *
+ * - On initial load: `loading=true`, callers render skeletons.
+ * - On success: `data` populated, `loading=false`.
+ * - On error: `error` message set, `loading=false` — callers render an error banner
+ *   with a Retry button (see <FetchError> helper below).
+ * - On network failure while offline: enqueues a no-op so the sync indicator shows.
+ *
+ * The `online` dependency re-fetches automatically when connectivity returns.
  */
 export function useFetch<T>(url: string): FetchState<T> & { setData: (d: T | null) => void } {
   const [data, setData] = useState<T | null>(null);
@@ -34,7 +40,7 @@ export function useFetch<T>(url: string): FetchState<T> & { setData: (d: T | nul
       const msg = e instanceof Error ? e.message : "fetch failed";
       setError(msg);
       // signal offline queue if not already counted
-      if (!navigator.onLine) {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
         enqueueOp({ url, method: "POST", body: JSON.stringify({ type: "noop-read" }) });
       }
     } finally {
@@ -58,7 +64,7 @@ export async function apiRequest(
 ): Promise<{ ok: boolean; data?: unknown; error?: string }> {
   const bodyStr = body ? JSON.stringify(body) : undefined;
   try {
-    if (!navigator.onLine) {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
       enqueueOp({ url, method, body: bodyStr });
       return { ok: true, data: { queued: true } };
     }

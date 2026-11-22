@@ -142,6 +142,13 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "batipro-store",
+      // Defer hydration until after first paint so the initial server/client
+      // render match (currentUser=null, view="login") and Zustand rehydrates
+      // synchronously on mount via useAppStore.persist.rehydrate() in page.tsx.
+      // This prevents the blank-viewport race where the persisted "view" (e.g.
+      // "analytics") renders before currentUser hydrates, then the auth-guard
+      // effect resets view to "login" leaving main empty.
+      skipHydration: true,
       partialize: (state) => ({
         currentUser: state.currentUser,
         isAdmin: state.isAdmin,

@@ -15,6 +15,7 @@ import { useFetch } from "@/hooks/use-fetch";
 import { formatCurrency, formatCurrencyCompact, formatDate, daysUntil } from "@/lib/format";
 import { DuotoneIcon } from "@/components/shared/duotone-icon";
 import { EmptyState } from "@/components/dashboard/stat-card";
+import { FetchError } from "@/components/shared/fetch-error";
 
 interface DashboardData {
   ok: boolean;
@@ -39,7 +40,20 @@ export function DashboardView() {
   const setView = useAppStore((s) => s.setView);
   const openProject = useAppStore((s) => s.openProject);
   const { t } = useI18n();
-  const { data, loading } = useFetch<DashboardData>("/api/dashboard-summary");
+  const { data, loading, error, refetch } = useFetch<DashboardData>("/api/dashboard-summary");
+
+  // Error fallback: show error banner with retry button.
+  if (error && !loading && !data) {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t("dash.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("dash.subtitle")}</p>
+        </div>
+        <FetchError error={error} onRetry={refetch} />
+      </div>
+    );
+  }
 
   const stats = data?.stats;
   const dueChecks = data?.dueChecks ?? [];

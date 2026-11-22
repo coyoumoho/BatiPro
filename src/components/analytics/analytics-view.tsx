@@ -18,6 +18,7 @@ import { useI18n } from "@/hooks/use-i18n";
 import { useFetch } from "@/hooks/use-fetch";
 import { formatCurrency, formatCurrencyCompact, formatDate, daysUntil } from "@/lib/format";
 import { DuotoneIcon } from "@/components/shared/duotone-icon";
+import { FetchError } from "@/components/shared/fetch-error";
 
 interface AnalyticsData {
   ok: boolean;
@@ -40,7 +41,23 @@ export function AnalyticsView() {
   const openProject = useAppStore((s) => s.openProject);
   const setView = useAppStore((s) => s.setView);
   const { t } = useI18n();
-  const { data, loading } = useFetch<AnalyticsData>("/api/analytics");
+  const { data, loading, error, refetch } = useFetch<AnalyticsData>("/api/analytics");
+
+  // Error fallback: show error banner with retry button.
+  if (error && !loading && !data) {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2.5">
+            <DuotoneIcon icon={<BarChart3 />} variant="navy" size="sm" />
+            {t("analytics.title")}
+          </h1>
+          <p className="text-sm text-muted-foreground">{t("analytics.subtitle")}</p>
+        </div>
+        <FetchError error={error} onRetry={refetch} />
+      </div>
+    );
+  }
 
   if (loading) {
     return (

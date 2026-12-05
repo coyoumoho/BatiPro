@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // Standard user login. Validates email + password against stored users.
 // Detects Super Admin credentials and returns "use-admin-portal" so the client
 // can automatically retry via /api/admin/login.
-const SUPER_ADMIN_EMAIL = "Touilebabdelmounim74@gmail.com";
+const SUPER_ADMIN_EMAIL = "touilebabdelmounim74@gmail.com";
 
 export async function POST(req: NextRequest) {
   try {

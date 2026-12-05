@@ -33,6 +33,7 @@ import { StatCard, EmptyState } from "../dashboard/stat-card";
 import {
   ExtendTrialDialog, UpdateLicenseDialog, DeleteUserDialog, type User,
 } from "./user-dialogs";
+import { SecurityPanel } from "./security-panel";
 
 interface UsersResponse {
   ok: boolean;
@@ -302,6 +303,9 @@ export function AdminDashboard() {
           )}
         </CardContent>
       </Card>
+
+      {/* Security & Credentials panel */}
+      <SecurityPanel />
 
       {/* Dialogs */}
       <ExtendTrialDialog user={trialUser} open={!!trialUser} onOpenChange={(v) => !v && setTrialUser(null)} onDone={refetch} />

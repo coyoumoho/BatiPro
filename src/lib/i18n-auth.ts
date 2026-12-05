@@ -39,6 +39,27 @@ export const AUTH_EN: Record<string, string> = {
   "auth.suspended.title": "Account Suspended",
   "auth.suspended.message": "Your account has been suspended by the administrator. Access is blocked. Please contact support to restore your access.",
   "auth.suspended.back": "Back to Login",
+
+  // Security & Credentials
+  "security.title": "Security & Credentials",
+  "security.desc": "Verify your current passcode and update to a new secure key.",
+  "security.current": "Current Passcode",
+  "security.verify": "Verify",
+  "security.verified": "Passcode verified successfully",
+  "security.verifiedNote": "Current passcode is valid — you may now set a new one.",
+  "security.verifyFailed": "Current passcode is incorrect",
+  "security.newPasscode": "New Passcode",
+  "security.newPlaceholder": "Enter new passcode (min 4 chars)",
+  "security.confirm": "Confirm New Passcode",
+  "security.confirmPlaceholder": "Re-enter new passcode",
+  "security.mismatch": "Passcodes do not match",
+  "security.fillAll": "Please fill in all fields",
+  "security.tooShort": "Passcode must be at least 4 characters",
+  "security.currentWrong": "Current passcode is incorrect",
+  "security.update": "Update Passcode",
+  "security.updated": "Passcode updated successfully",
+  "security.updateFailed": "Failed to update passcode",
+  "security.hint": "Your passcode is stored as a secure hash and never displayed in plain text.",
 };
 
 export const AUTH_FR: Record<string, string> = {
@@ -80,6 +101,27 @@ export const AUTH_FR: Record<string, string> = {
   "auth.suspended.title": "Compte Suspendu",
   "auth.suspended.message": "Votre compte a été suspendu par l'administrateur. L'accès est bloqué. Veuillez contacter le support pour rétablir votre accès.",
   "auth.suspended.back": "Retour à la connexion",
+
+  // Security & Credentials
+  "security.title": "Sécurité & Identifiants",
+  "security.desc": "Vérifiez votre code actuel et mettez-le à jour vers une nouvelle clé sécurisée.",
+  "security.current": "Code Actuel",
+  "security.verify": "Vérifier",
+  "security.verified": "Code vérifié avec succès",
+  "security.verifiedNote": "Le code actuel est valide — vous pouvez en définir un nouveau.",
+  "security.verifyFailed": "Le code actuel est incorrect",
+  "security.newPasscode": "Nouveau Code",
+  "security.newPlaceholder": "Entrez le nouveau code (min 4 caractères)",
+  "security.confirm": "Confirmer le Nouveau Code",
+  "security.confirmPlaceholder": "Ressaisissez le nouveau code",
+  "security.mismatch": "Les codes ne correspondent pas",
+  "security.fillAll": "Veuillez remplir tous les champs",
+  "security.tooShort": "Le code doit contenir au moins 4 caractères",
+  "security.currentWrong": "Le code actuel est incorrect",
+  "security.update": "Mettre à jour le Code",
+  "security.updated": "Code mis à jour avec succès",
+  "security.updateFailed": "Échec de la mise à jour du code",
+  "security.hint": "Votre code est stocké sous forme de hachage sécurisé et jamais affiché en texte clair.",
 };
 
 export const AUTH_AR: Record<string, string> = {
@@ -121,4 +163,25 @@ export const AUTH_AR: Record<string, string> = {
   "auth.suspended.title": "حساب موقوف",
   "auth.suspended.message": "تم إيقاف حسابك من قبل المشرف. الوصول ممنوع. يرجى الاتصال بالدعم لاستعادة وصولك.",
   "auth.suspended.back": "العودة لتسجيل الدخول",
+
+  // Security & Credentials
+  "security.title": "الأمان وبيانات الاعتماد",
+  "security.desc": "تحقق من رمزك الحالي وقم بتحديثه إلى رمز آمن جديد.",
+  "security.current": "الرمز الحالي",
+  "security.verify": "تحقق",
+  "security.verified": "تم التحقق من الرمز بنجاح",
+  "security.verifiedNote": "الرمز الحالي صالح — يمكنك الآن تعيين رمز جديد.",
+  "security.verifyFailed": "الرمز الحالي غير صحيح",
+  "security.newPasscode": "رمز جديد",
+  "security.newPlaceholder": "أدخل الرمز الجديد (4 أحرف على الأقل)",
+  "security.confirm": "تأكيد الرمز الجديد",
+  "security.confirmPlaceholder": "أعد إدخال الرمز الجديد",
+  "security.mismatch": "الرمزان غير متطابقين",
+  "security.fillAll": "يرجى ملء جميع الحقول",
+  "security.tooShort": "يجب أن يتكون الرمز من 4 أحرف على الأقل",
+  "security.currentWrong": "الرمز الحالي غير صحيح",
+  "security.update": "تحديث الرمز",
+  "security.updated": "تم تحديث الرمز بنجاح",
+  "security.updateFailed": "فشل تحديث الرمز",
+  "security.hint": "يتم تخزين رمزك كتجزئة آمنة ولا يتم عرضه أبداً كنص عادي.",
 };

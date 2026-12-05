@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: false,
   devIndicators: false,
+  // Allow the preview panel proxy to access the dev server without
+  // cross-origin request blocking. This fixes the "loading freeze" where
+  // the preview iframe can't load _next/* assets.
+  allowedDevOrigins: ["*.space-z.ai", "*.z.ai", "localhost"],
 };
 
 export default nextConfig;
